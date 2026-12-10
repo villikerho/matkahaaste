@@ -2,10 +2,286 @@
 <html lang="fi">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
     <title>Liikuntahaaste</title>
+
+    <!-- Leaflet -->
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Turf.js -->
+    <script src="https://cdn.jsdelivr.net/npm/@turf/turf@7.2.0/turf.min.js"></script>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+        }
+
+        header {
+            background: #203b50;
+            color: white;
+            padding: 18px;
+            text-align: center;
+        }
+
+        header h1 {
+            margin: 0;
+        }
+
+        #map {
+            height: 65vh;
+            min-height: 300px;
+            width: 100%;
+        }
+
+        #statistics {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            padding: 20px;
+            gap: 15px;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 26px;
+            font-weight: bold;
+            color: #16834a;
+        }
+
+        #controls {
+            padding: 10px 20px 25px;
+            text-align: center;
+        }
+
+        #distanceSlider {
+            width: 90%;
+            max-width: 700px;
+        }
+
+        progress {
+            width: 90%;
+            max-width: 700px;
+            height: 20px;
+            accent-color: #16834a;
+        }
+    </style>
 </head>
-<body>    
+
+<body>
+
+<header>
     <h1>Yhteinen liikuntamatkamme</h1>
-    <p>Karttapalvelu tulossa.</p>
+</header>
+
+<div id="map"></div>
+
+<div id="statistics">
+
+    <div class="stat">
+        Kuljettu
+        <div class="stat-value" id="travelled">0 km</div>
+    </div>
+
+    <div class="stat">
+        Jäljellä
+        <div class="stat-value" id="remaining">0 km</div>
+    </div>
+
+    <div class="stat">
+        Kokonaismatka
+        <div class="stat-value" id="total">0 km</div>
+    </div>
+
+    <div class="stat">
+        Suoritettu
+        <div class="stat-value" id="percentage">0 %</div>
+    </div>
+
+</div>
+
+<div id="controls">
+
+    <progress id="progressBar" value="0" max="100"></progress>
+
+    <p>Kokeile muuttaa kuljettua kilometrimäärää:</p>
+
+    <input type="range"
+           id="distanceSlider"
+           min="0"
+           max="100"
+           step="0.1"
+           value="0">
+
+</div>
+
+<script>
+
+    // Initialize map
+    const map = L.map("map").setView([61.2, 25.3], 7);
+
+    // OpenStreetMap background
+    L.tileLayer(
+        "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {
+            maxZoom: 19,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }
+    ).addTo(map);
+
+
+    // Example route: longitude, latitude
+    const coordinates = [
+        [24.9384, 60.1699],  // Helsinki
+        [25.1050, 60.4030],
+        [25.3000, 60.6500],
+        [25.6615, 60.9827],  // Lahti
+        [25.5000, 61.2500],
+        [25.4500, 61.5500],
+        [25.1900, 61.8700],  // Jämsä
+        [25.4000, 62.0500],
+        [25.7473, 62.2426]   // Jyväskylä
+    ];
+
+
+    // Create GeoJSON route
+    const route = turf.lineString(coordinates);
+
+    const options = {
+        units: "kilometers"
+    };
+
+    // Calculate total route length
+    const totalKm = turf.length(route, options);
+
+
+    // Draw planned route
+    const plannedLayer = L.geoJSON(route, {
+        style: {
+            color: "#808080",
+            weight: 5,
+            opacity: 0.8
+        }
+    }).addTo(map);
+
+
+    // Fit map to route
+    map.fitBounds(plannedLayer.getBounds(), {
+        padding: [30, 30]
+    });
+
+
+    // Layer for travelled route
+    const travelledLayer = L.geoJSON(null, {
+        style: {
+            color: "#16a34a",
+            weight: 6,
+            opacity: 1
+        }
+    }).addTo(map);
+
+
+    // Start and destination markers
+    const start = coordinates[0];
+    const end = coordinates[coordinates.length - 1];
+
+    L.marker([start[1], start[0]])
+        .addTo(map)
+        .bindPopup("Lähtö: Helsinki");
+
+    L.marker([end[1], end[0]])
+        .addTo(map)
+        .bindPopup("Maali: Jyväskylä");
+
+
+    // Current position marker
+    const positionMarker = L.circleMarker(
+        [start[1], start[0]],
+        {
+            radius: 9,
+            color: "white",
+            weight: 3,
+            fillColor: "#16a34a",
+            fillOpacity: 1
+        }
+    ).addTo(map);
+
+
+    // Update route progress
+    function updateProgress(km) {
+
+        km = Math.max(0, Math.min(km, totalKm));
+
+        travelledLayer.clearLayers();
+
+        if (km > 0) {
+
+            const travelledRoute = turf.lineSliceAlong(
+                route,
+                0,
+                km,
+                options
+            );
+
+            travelledLayer.addData(travelledRoute);
+        }
+
+        const position = turf.along(route, km, options);
+
+        const lon = position.geometry.coordinates[0];
+        const lat = position.geometry.coordinates[1];
+
+        positionMarker.setLatLng([lat, lon]);
+
+        positionMarker.bindPopup(
+            "Olemme tässä!<br>" +
+            km.toFixed(1) + " km"
+        );
+
+        const remainingKm = totalKm - km;
+        const percentage = km / totalKm * 100;
+
+        document.getElementById("travelled").textContent =
+            km.toFixed(1) + " km";
+
+        document.getElementById("remaining").textContent =
+            remainingKm.toFixed(1) + " km";
+
+        document.getElementById("total").textContent =
+            totalKm.toFixed(1) + " km";
+
+        document.getElementById("percentage").textContent =
+            percentage.toFixed(1) + " %";
+
+        document.getElementById("progressBar").value =
+            percentage;
+    }
+
+
+    // Configure distance slider
+    const slider = document.getElementById("distanceSlider");
+
+    slider.max = totalKm;
+    slider.value = 100;
+
+    slider.addEventListener("input", function() {
+        updateProgress(Number(this.value));
+    });
+
+
+    // Initial travelled distance
+    updateProgress(100);
+
+</script>
+
 </body>
 </html>
