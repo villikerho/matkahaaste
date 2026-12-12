@@ -124,7 +124,7 @@
 
 </div>
 
-<script>
+<script type="module">
 
     // Initialize map
     const map = L.map("map").setView([61.2, 25.3], 7);
@@ -140,7 +140,7 @@
 
 
     // Example route: longitude, latitude
-    const coordinates = [
+    /*const coordinates = [
         [24.9384, 60.1699],  // Helsinki
         [25.1050, 60.4030],
         [25.3000, 60.6500],
@@ -154,7 +154,20 @@
 
 
     // Create GeoJSON route
-    const route = turf.lineString(coordinates);
+    const route = turf.lineString(coordinates);*/
+
+    // Load route from GeoJSON file
+    const response = await fetch("./data/route.geojson");
+
+    if (!response.ok) {
+        throw new Error(
+            `Failed to load route: ${response.status}`
+        );
+    }
+
+    const route = await response.json();
+
+    const coordinates = route.geometry.coordinates;
 
     const options = {
         units: "kilometers"
@@ -196,11 +209,11 @@
 
     L.marker([start[1], start[0]])
         .addTo(map)
-        .bindPopup("Lähtö: Helsinki");
+        .bindPopup("Lähtö");
 
     L.marker([end[1], end[0]])
         .addTo(map)
-        .bindPopup("Maali: Jyväskylä");
+        .bindPopup("Maali");
 
 
     // Current position marker
