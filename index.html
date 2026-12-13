@@ -67,7 +67,20 @@
             width: 90%;
             max-width: 700px;
         }
+        #challengeSelector {
+            padding: 15px;
+            text-align: center;
+            background: white;
+        }
 
+        #challengeSelect {
+            padding: 8px 15px;
+            font-size: 16px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            max-width: 90%;
+            min-width: 200px;
+        }
         progress {
             width: 90%;
             max-width: 700px;
@@ -82,6 +95,16 @@
 <header>
     <h1>Yhteinen liikuntamatkamme</h1>
 </header>
+
+<div id="challengeSelector">
+
+    <label for="challengeSelect">
+        Valitse liikuntahaaste:
+    </label>
+
+    <select id="challengeSelect"></select>
+
+</div>
 
 <div id="map"></div>
 
@@ -127,9 +150,8 @@
 <script type="module">
 
     // Initialize map
-    const map = L.map("map").setView([61.2, 25.3], 7);
+    const map = L.map("map").setView([62, 25], 6);
 
-    // OpenStreetMap background
     L.tileLayer(
         "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
         {
@@ -139,46 +161,21 @@
     ).addTo(map);
 
 
-    // Example route: longitude, latitude
-    /*const coordinates = [
-        [24.9384, 60.1699],  // Helsinki
-        [25.1050, 60.4030],
-        [25.3000, 60.6500],
-        [25.6615, 60.9827],  // Lahti
-        [25.5000, 61.2500],
-        [25.4500, 61.5500],
-        [25.1900, 61.8700],  // Jämsä
-        [25.4000, 62.0500],
-        [25.7473, 62.2426]   // Jyväskylä
-    ];
-
-
-    // Create GeoJSON route
-    const route = turf.lineString(coordinates);*/
-
-    // Load route from GeoJSON file
-    const response = await fetch("./data/route.geojson");
-
-    if (!response.ok) {
-        throw new Error(
-            `Failed to load route: ${response.status}`
-        );
-    }
-
-    const route = await response.json();
-
-    const coordinates = route.geometry.coordinates;
-
     const options = {
         units: "kilometers"
     };
 
-    // Calculate total route length
-    const totalKm = turf.length(route, options);
+
+    // Current challenge data
+    let route = null;
+    let totalKm = 0;
+    let positionMarker = null;
+    let challenges = [];
+    let loadId = 0;
 
 
-    // Draw planned route
-    const plannedLayer = L.geoJSON(route, {
+    // Map layers
+    const plannedLayer = L.geoJSON(null, {
         style: {
             color: "#808080",
             weight: 5,
@@ -187,13 +184,6 @@
     }).addTo(map);
 
 
-    // Fit map to route
-    map.fitBounds(plannedLayer.getBounds(), {
-        padding: [30, 30]
-    });
-
-
-    // Layer for travelled route
     const travelledLayer = L.geoJSON(null, {
         style: {
             color: "#16a34a",
@@ -203,34 +193,144 @@
     }).addTo(map);
 
 
-    // Start and destination markers
-    const start = coordinates[0];
-    const end = coordinates[coordinates.length - 1];
-
-    L.marker([start[1], start[0]])
-        .addTo(map)
-        .bindPopup("Lähtö");
-
-    L.marker([end[1], end[0]])
-        .addTo(map)
-        .bindPopup("Maali");
+    const markerLayer = L.layerGroup().addTo(map);
 
 
-    // Current position marker
-    const positionMarker = L.circleMarker(
-        [start[1], start[0]],
-        {
-            radius: 9,
-            color: "white",
-            weight: 3,
-            fillColor: "#16a34a",
-            fillOpacity: 1
+    // UI elements
+    const challengeSelect =
+        document.getElementById("challengeSelect");
+
+    const slider =
+        document.getElementById("distanceSlider");
+
+
+    // Load JSON file
+    async function loadJson(filename) {
+
+        const response = await fetch(filename, {
+            cache: "no-cache"
+        });
+
+        if (!response.ok) {
+            throw new Error(
+                `Failed to load ${filename}: ${response.status}`
+            );
         }
-    ).addTo(map);
+
+        return await response.json();
+    }
+
+
+    // Load selected challenge
+    async function loadChallenge(index) {
+
+        const currentLoadId = ++loadId;
+        const challenge = challenges[index];
+
+        slider.disabled = true;
+
+        try {
+
+            const newRoute = await loadJson(
+                "./data/" + challenge.route
+            );
+
+            // Ignore outdated requests
+            if (currentLoadId !== loadId) {
+                return;
+            }
+
+            if (newRoute.geometry?.type !== "LineString") {
+                throw new Error("Route must be a LineString");
+            }
+
+            const newTotalKm = turf.length(newRoute, options);
+
+            if (!Number.isFinite(newTotalKm) || newTotalKm <= 0) {
+                throw new Error("Invalid route length");
+            }
+
+            const initialKm = Number(challenge.travelled_km ?? 0);
+
+            if (!Number.isFinite(initialKm) || initialKm < 0) {
+                throw new Error("Invalid travelled distance");
+            }
+
+            // Remove previous challenge
+            plannedLayer.clearLayers();
+            travelledLayer.clearLayers();
+            markerLayer.clearLayers();
+
+            // Set new route
+            route = newRoute;
+            totalKm = newTotalKm;
+
+            const coordinates = route.geometry.coordinates;
+
+            // Draw planned route
+            plannedLayer.addData(route);
+
+            // Start and destination
+            const start = coordinates[0];
+
+            const end =
+                coordinates[coordinates.length - 1];
+
+            L.marker([start[1], start[0]])
+                .bindPopup("Lähtö")
+                .addTo(markerLayer);
+
+            L.marker([end[1], end[0]])
+                .bindPopup("Maali")
+                .addTo(markerLayer);
+
+
+            // Current position marker
+            positionMarker = L.circleMarker(
+                [start[1], start[0]],
+                {
+                    radius: 9,
+                    color: "white",
+                    weight: 3,
+                    fillColor: "#16a34a",
+                    fillOpacity: 1
+                }
+            ).addTo(markerLayer);
+
+
+            // Fit map to selected route
+            map.fitBounds(
+                plannedLayer.getBounds(),
+                {
+                    padding: [30, 30]
+                }
+            );
+
+
+            // Configure slider
+            slider.max = totalKm;
+            slider.value = Math.min(initialKm, totalKm);
+
+            updateProgress(initialKm);
+
+            slider.disabled = false;
+
+        } catch (error) {
+
+            if (currentLoadId === loadId) {
+                console.error(error);
+                alert("Reitin lataaminen epäonnistui: " + error.message);
+            }
+        }
+    }
 
 
     // Update route progress
     function updateProgress(km) {
+
+        if (!route || !positionMarker) {
+            return;
+        }
 
         km = Math.max(0, Math.min(km, totalKm));
 
@@ -238,20 +338,29 @@
 
         if (km > 0) {
 
-            const travelledRoute = turf.lineSliceAlong(
-                route,
-                0,
-                km,
-                options
-            );
+            const travelledRoute =
+                km >= totalKm
+                    ? route
+                    : turf.lineSliceAlong(
+                        route,
+                        0,
+                        km,
+                        options
+                    );
 
             travelledLayer.addData(travelledRoute);
         }
 
-        const position = turf.along(route, km, options);
 
-        const lon = position.geometry.coordinates[0];
-        const lat = position.geometry.coordinates[1];
+        // Calculate current position
+        const position = turf.along(
+            route,
+            km,
+            options
+        );
+
+        const [lon, lat] =
+            position.geometry.coordinates;
 
         positionMarker.setLatLng([lat, lon]);
 
@@ -260,7 +369,10 @@
             km.toFixed(1) + " km"
         );
 
+
+        // Update statistics
         const remainingKm = totalKm - km;
+
         const percentage = km / totalKm * 100;
 
         document.getElementById("travelled").textContent =
@@ -280,21 +392,67 @@
     }
 
 
-    // Configure distance slider
-    const slider = document.getElementById("distanceSlider");
-
-    slider.max = totalKm;
-    slider.value = 100;
-
+    // Slider event
     slider.addEventListener("input", function() {
+
         updateProgress(Number(this.value));
+
     });
 
 
-    // Initial travelled distance
-    updateProgress(100);
+    // Challenge selection event
+    challengeSelect.addEventListener("change", function() {
+
+        loadChallenge(Number(this.value));
+
+    });
+
+
+    // Initialize application
+    async function initialize() {
+
+        try {
+
+            challenges = await loadJson(
+                "./data/challenges.json"
+            );
+
+            // Populate selection menu
+            challenges.forEach((challenge, index) => {
+
+                const option = document.createElement("option");
+
+                option.value = index;
+                option.textContent = challenge.name;
+
+                challengeSelect.appendChild(option);
+            });
+
+
+            // Load first challenge
+            if (challenges.length > 0) {
+
+                challengeSelect.value = "0";
+
+                await loadChallenge(0);
+            }
+
+        } catch (error) {
+
+            console.error(error);
+
+            alert(
+                "Haasteiden lataaminen epäonnistui: " +
+                error.message
+            );
+        }
+    }
+
+
+    initialize();
 
 </script>
+
 
 </body>
 </html>
