@@ -1,8 +1,24 @@
 import argparse
 import json
+import math
 from pathlib import Path
 
 import gpxpy
+
+
+def get_coordinates(point):
+
+    coordinates = [
+        point.longitude,
+        point.latitude
+    ]
+
+    elevation = point.elevation
+
+    if elevation is not None and math.isfinite(elevation):
+        coordinates.append(elevation)
+
+    return coordinates
 
 
 def convert_gpx(input_file, output_file):
@@ -17,7 +33,7 @@ def convert_gpx(input_file, output_file):
         for segment in track.segments:
             if segment.points:
                 segments.append([
-                    [point.longitude, point.latitude]
+                    get_coordinates(point)
                     for point in segment.points
                 ])
 
@@ -26,7 +42,7 @@ def convert_gpx(input_file, output_file):
         for route in gpx.routes:
             if route.points:
                 segments.append([
-                    [point.longitude, point.latitude]
+                    get_coordinates(point)
                     for point in route.points
                 ])
 
@@ -48,10 +64,16 @@ def convert_gpx(input_file, output_file):
     if len(coordinates) < 2:
         raise ValueError("Not enough route points")
 
+    elevation_count = sum(
+        1 for point in coordinates
+        if len(point) == 3
+    )
+
     geojson = {
         "type": "Feature",
         "properties": {
-            "name": Path(input_file).stem
+            "name": Path(input_file).stem,
+            "has_elevation": elevation_count > 0
         },
         "geometry": {
             "type": "LineString",
@@ -60,10 +82,21 @@ def convert_gpx(input_file, output_file):
     }
 
     with open(output_file, "w", encoding="utf-8") as f:
-        json.dump(geojson, f, indent=2, ensure_ascii=False)
+        json.dump(
+            geojson,
+            f,
+            indent=2,
+            ensure_ascii=False,
+            allow_nan=False
+        )
 
     print(f"Segments: {len(segments)}")
     print(f"Route points: {len(coordinates)}")
+    print(f"Points with elevation: {elevation_count}")
+    print(
+        f"Points without elevation: "
+        f"{len(coordinates) - elevation_count}"
+    )
     print(f"GeoJSON saved to: {output_file}")
 
 

@@ -16,6 +16,9 @@
     <!-- Turf.js -->
     <script src="https://cdn.jsdelivr.net/npm/@turf/turf@7.2.0/turf.min.js"></script>
 
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+
     <style>
         body {
             margin: 0;
@@ -81,6 +84,12 @@
             max-width: 90%;
             min-width: 200px;
         }
+        #elevationContainer {
+            position: relative;
+            height: 180px;
+            padding: 15px;
+            background: white;
+        }
         progress {
             width: 90%;
             max-width: 700px;
@@ -107,6 +116,10 @@
 </div>
 
 <div id="map"></div>
+
+<div id="elevationContainer">
+    <canvas id="elevationChart"></canvas>
+</div>
 
 <div id="statistics">
 
@@ -173,6 +186,8 @@
     let challenges = [];
     let loadId = 0;
 
+    let elevationChart = null;
+    let elevationProgressKm = 0;
 
     // Map layers
     const plannedLayer = L.geoJSON(null, {
@@ -264,6 +279,8 @@
             // Set new route
             route = newRoute;
             totalKm = newTotalKm;
+
+            createElevationChart(route);
 
             const coordinates = route.geometry.coordinates;
 
@@ -389,8 +406,10 @@
 
         document.getElementById("progressBar").value =
             percentage;
-    }
 
+        // Update elevation chart
+        updateElevationProgress(km);
+    }
 
     // Slider event
     slider.addEventListener("input", function() {
@@ -448,6 +467,195 @@
         }
     }
 
+    function calculateElevationProfile(route) {
+
+        const coordinates = route.geometry.coordinates;
+
+        const profile = [];
+
+        let distance = 0;
+
+        for (let i = 0; i < coordinates.length; i++) {
+
+            if (i > 0) {
+
+                distance += turf.distance(
+                    coordinates[i - 1],
+                    coordinates[i],
+                    { units: "kilometers" }
+                );
+            }
+
+            profile.push({
+                x: distance,
+                y: Number.isFinite(coordinates[i][2])
+                    ? coordinates[i][2]
+                    : null
+            });
+        }
+
+        return profile;
+    }
+
+    const elevationProgressPlugin = {
+
+        id: "elevationProgress",
+
+        afterDatasetsDraw(chart) {
+
+            const { ctx, chartArea, scales } = chart;
+
+            const x = scales.x.getPixelForValue(
+                elevationProgressKm
+            );
+
+            if (x < chartArea.left ||
+                x > chartArea.right) {
+                return;
+            }
+
+            ctx.save();
+
+            // Draw vertical progress line
+            ctx.beginPath();
+
+            ctx.strokeStyle = "#16a34a";
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 4]);
+
+            ctx.moveTo(x, chartArea.top);
+            ctx.lineTo(x, chartArea.bottom);
+
+            ctx.stroke();
+
+            ctx.restore();
+        }
+    };
+
+    function createElevationChart(route) {
+
+        const profile = calculateElevationProfile(route);
+
+        if (elevationChart) {
+            elevationChart.destroy();
+            elevationChart = null;
+        }
+
+        elevationProgressKm = 0;
+
+        const container =
+            document.getElementById("elevationContainer");
+
+        // Hide chart if elevation data is missing
+        if (!profile.some(point => point.y !== null)) {
+
+            container.style.display = "none";
+
+            return;
+        }
+
+        container.style.display = "block";
+
+        elevationChart = new Chart(
+            document.getElementById("elevationChart"),
+            {
+                type: "line",
+
+                plugins: [
+                    elevationProgressPlugin
+                ],
+
+                data: {
+                    datasets: [{
+                        label: "Korkeus",
+
+                        data: profile,
+
+                        borderWidth: 1.5,
+
+                        pointRadius: 0,
+
+                        fill: true,
+
+                        spanGaps: false,
+
+                        borderColor: "#808080",
+
+                        backgroundColor: "#80808025",
+
+                        segment: {
+
+                            borderColor: context => {
+
+                                return context.p1.parsed.x
+                                    <= elevationProgressKm
+                                    ? "#16a34a"
+                                    : "#808080";
+                            },
+
+                            backgroundColor: context => {
+
+                                return context.p1.parsed.x
+                                    <= elevationProgressKm
+                                    ? "#16a34a35"
+                                    : "#80808025";
+                            }
+                        }
+                    }]
+                },
+
+                options: {
+
+                    responsive: true,
+
+                    maintainAspectRatio: false,
+
+                    animation: false,
+
+                    scales: {
+
+                        x: {
+                            type: "linear",
+
+                            min: 0,
+
+                            max: totalKm,
+
+                            title: {
+                                display: true,
+                                text: "Matka (km)"
+                            }
+                        },
+
+                        y: {
+                            title: {
+                                display: true,
+                                text: "Korkeus (m)"
+                            }
+                        }
+                    },
+
+                    plugins: {
+
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        );
+    }
+
+    function updateElevationProgress(km) {
+
+        elevationProgressKm = km;
+
+        if (!elevationChart) {
+            return;
+        }
+
+        elevationChart.update("none");
+    }
 
     initialize();
 
