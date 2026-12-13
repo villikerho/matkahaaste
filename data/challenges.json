@@ -2,6 +2,7 @@
     {
         "name": "Haaste 1 Tampere - Oulu",
         "route": "route_1.geojson",
+        "poi": "route_1_poi.json",
         "travelled_km": 100
     },
     {

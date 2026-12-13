@@ -165,6 +165,10 @@
     // Initialize map
     const map = L.map("map").setView([62, 25], 6);
 
+    map.createPane("poiPane");
+
+    map.getPane("poiPane").style.zIndex = 450;
+
     L.tileLayer(
         "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
         {
@@ -210,6 +214,7 @@
 
     const markerLayer = L.layerGroup().addTo(map);
 
+    const poiLayer = L.layerGroup().addTo(map);
 
     // UI elements
     const challengeSelect =
@@ -250,6 +255,25 @@
                 "./data/" + challenge.route
             );
 
+            let pointsOfInterest = [];
+
+            if (challenge.poi) {
+
+                try {
+
+                    pointsOfInterest = await loadJson(
+                        "./data/" + challenge.poi
+                    );
+
+                } catch (error) {
+
+                    console.warn(
+                        "Failed to load points of interest",
+                        error
+                    );
+                }
+            }
+
             // Ignore outdated requests
             if (currentLoadId !== loadId) {
                 return;
@@ -279,6 +303,8 @@
             // Set new route
             route = newRoute;
             totalKm = newTotalKm;
+
+            drawPointsOfInterest(pointsOfInterest, route);
 
             createElevationChart(route);
 
@@ -655,6 +681,117 @@
         }
 
         elevationChart.update("none");
+    }
+
+    function createPoiPopup(poi) {
+
+        const container = document.createElement("div");
+
+        const title = document.createElement("h3");
+        title.textContent = poi.name;
+
+        container.appendChild(title);
+
+        if (poi.distance_km != null) {
+
+            const distance = document.createElement("p");
+
+            distance.textContent =
+                poi.distance_km.toFixed(1) +
+                " km lähtöpisteestä";
+
+            container.appendChild(distance);
+        }
+
+        if (poi.description) {
+
+            const description = document.createElement("p");
+
+            description.textContent = poi.description;
+
+            container.appendChild(description);
+        }
+
+        if (poi.url) {
+
+            try {
+
+                const url = new URL(poi.url);
+
+                if (["https:", "http:"].includes(url.protocol)) {
+
+                    const link = document.createElement("a");
+
+                    link.href = url.href;
+                    link.target = "_blank";
+                    link.rel = "noopener noreferrer";
+                    link.textContent = "Tutustu kohteeseen";
+
+                    container.appendChild(link);
+                }
+
+            } catch (error) {
+                console.warn("Invalid POI URL", poi.url);
+            }
+        }
+
+        return container;
+    }
+
+    function drawPointsOfInterest(points, route) {
+
+        poiLayer.clearLayers();
+
+        for (const poi of points) {
+
+            let lat;
+            let lon;
+
+            // Position based on distance along the route
+            if (Number.isFinite(poi.distance_km)) {
+
+                if (poi.distance_km < 0 ||
+                    poi.distance_km > totalKm) {
+                    continue;
+                }
+
+                const position = turf.along(
+                    route,
+                    poi.distance_km,
+                    { units: "kilometers" }
+                );
+
+                [lon, lat] = position.geometry.coordinates;
+
+            // Position based on explicit coordinates
+            } else if (
+                Number.isFinite(poi.lat) &&
+                Number.isFinite(poi.lon)
+            ) {
+
+                lat = poi.lat;
+                lon = poi.lon;
+
+            } else {
+                continue;
+            }
+
+            L.circleMarker(
+                [lat, lon],
+                {
+                    pane: "poiPane",
+                    radius: 9,
+                    color: "white",
+                    weight: 3,
+                    fillColor: "#2563eb",
+                    opacity: 0.9,
+                    fillOpacity: 0.5
+                }
+            )
+            .bindTooltip(poi.name)
+            .bindPopup(createPoiPopup(poi))
+            .addTo(poiLayer);
+        }
     }
 
     initialize();

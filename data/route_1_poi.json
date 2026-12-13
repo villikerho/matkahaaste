@@ -1,0 +1,29 @@
+[
+    {
+        "name": "Kansallispuisto",
+        "description": "Tietoa kansallispuistosta ja sen retkeilyreiteistä.",
+        "distance_km": 45.5,
+        "url": "https://www.luontoon.fi/",
+        "type": "nature"
+    },
+    {
+        "name": "Näköalapaikka",
+        "description": "Hieno näköalapaikka reitin varrella.",
+        "distance_km": 120.0,
+        "type": "viewpoint"
+    },
+    {
+        "name": "Huippupaikka",
+        "description": "Nyt ollaan huipulla, enää vaan laskua.",
+        "distance_km": 182.0,
+        "type": "viewpoint"
+    },
+    {
+        "name": "Historiallinen kohde",
+        "description": "Tutustu alueen historiaan.",
+        "lat": 62.2426,
+        "lon": 25.7473,
+        "url": "https://www.museovirasto.fi/",
+        "type": "history"
+    }
+]
