@@ -1,17 +1,22 @@
 [
     {
-        "name": "Haaste 1",
+        "name": "Haaste 1 Tampere - Oulu",
         "route": "route_1.geojson",
         "travelled_km": 100
     },
     {
-        "name": "Haaste 2",
+        "name": "Haaste 2 Saksa - Italia 1",
         "route": "route_2.geojson",
         "travelled_km": 45
     },
     {
-        "name": "Haaste 3",
+        "name": "Haaste 3 Saksa - Italia 2",
         "route": "route_3.geojson",
         "travelled_km": 150
+    },
+    {
+        "name": "Haaste 4 Wanha Witonen",
+        "route": "route_4.geojson",
+        "travelled_km": 10
     }
 ]
