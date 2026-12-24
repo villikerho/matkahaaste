@@ -19,5 +19,10 @@
         "name": "Haaste 4 Wanha Witonen",
         "route": "route_4.geojson",
         "travelled_km": 10
+    },
+    {
+        "name": "Haaste 5 Vuores",
+        "route": "route_5.geojson",
+        "travelled_km": 1
     }
 ]
