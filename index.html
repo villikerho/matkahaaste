@@ -101,7 +101,8 @@
             gap: 8px;
         }
 
-        #inspectionStreetView:not([hidden]) {
+        #inspectionStreetView:not([hidden]),
+        #inspectionAerialView:not([hidden]) {
             display: inline-flex;
             align-items: center;
             min-height: 40px;
@@ -251,7 +252,7 @@
             #controls {
                 padding: 5px 10px 10px;
             }
-            
+
             #map {
                 width: calc(100% - 60px);
                 margin: 0 auto;
@@ -358,6 +359,7 @@
            target="_self"
            rel="noopener noreferrer"
            hidden>Kokeile Street View</a>
+        <a id="inspectionAerialView" hidden>Avaa ilmakuva</a>
     </div>
 </div>
 
@@ -398,7 +400,7 @@
 
     const db = getDatabase(firebaseApp);
 
-    const APP_VERSION = "V1.5";
+    const APP_VERSION = "V1.6";
 
     document.getElementById("appVersion").textContent = APP_VERSION;
 
@@ -494,6 +496,9 @@
     const resetInspection = document.getElementById("resetInspection");
     const inspectionReadout = document.getElementById("inspectionReadout");
     const inspectionStreetView = document.getElementById("inspectionStreetView");
+    const inspectionAerialView =
+        document.getElementById("inspectionAerialView");
+    configureStreetViewLink(inspectionAerialView);
     const elevationCanvas = document.getElementById("elevationChart");
     const chartDragHint = document.getElementById("chartDragHint");
 
@@ -745,6 +750,7 @@
         slider.disabled = true;
         resetInspection.disabled = true;
         inspectionStreetView.hidden = true;
+        inspectionAerialView.hidden = true;
         inspectionReadout.textContent = "–";
 
         try {
@@ -1052,6 +1058,8 @@
         }
         inspectionStreetView.href = streetViewUrl;
         inspectionStreetView.hidden = false;
+        inspectionAerialView.href = createAerialViewUrl(lat, lon);
+        inspectionAerialView.hidden = false;
     }
 
     function inspectRoute(km, panMap = true) {
@@ -1694,6 +1702,8 @@
             container.appendChild(paragraph);
         }
 
+        addAerialViewLink(container, lat, lon);
+
         return container;
     }
 
@@ -1854,6 +1864,14 @@
         return url.href;
     }
 
+    function createAerialViewUrl(lat, lon) {
+        return "https://www.google.com/maps/@?api=1" +
+            "&map_action=map" +
+            "&center=" + encodeURIComponent(`${lat},${lon}`) +
+            "&zoom=17" +
+            "&basemap=satellite";
+    }
+
     function createRoutePointPopup(title, km, lat, lon, streetViewUrl = null) {
 
         const container = document.createElement("div");
@@ -1892,7 +1910,22 @@
 
         container.appendChild(link);
 
+        addAerialViewLink(container, lat, lon);
+
         return container;
+    }
+
+    function addAerialViewLink(container, lat, lon) {
+        const p = document.createElement("p");
+        const link = document.createElement("a");
+
+        link.href = createAerialViewUrl(lat, lon);
+        link.textContent = "Avaa ilmakuva";
+
+        configureStreetViewLink(link);
+
+        p.appendChild(link);
+        container.appendChild(p);
     }
 
     initialize();
