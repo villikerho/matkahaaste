@@ -279,6 +279,14 @@
 
     <div><button type="button" id="resetInspection" disabled>Palaa nykyiseen sijaintiin</button></div>
 
+    <p>
+        <a id="inspectionStreetView"
+           target="_blank"
+           rel="noopener noreferrer"
+           hidden>
+            Kokeile Google Street View -näkymää
+        </a>
+    </p>
 </div>
 
 <footer id="appFooter">
@@ -318,7 +326,7 @@
 
     const db = getDatabase(firebaseApp);
 
-    const APP_VERSION = "V1.3";
+    const APP_VERSION = "V1.4";
 
     document.getElementById("appVersion").textContent = APP_VERSION;
 
@@ -335,7 +343,8 @@
     map.createPane("inspectionPane");
     map.getPane("inspectionPane").style.zIndex = 440;
     // The orange ring must not intercept clicks on POIs or other markers.
-    map.getPane("inspectionPane").style.pointerEvents = "none";
+    //map.getPane("inspectionPane").style.pointerEvents = "none";
+    map.getPane("inspectionPane").style.pointerEvents = "auto";
 
     L.tileLayer(
         "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
@@ -770,7 +779,7 @@
                 color: "#f59e0b",
                 weight: 3,
                 fill: false,
-                interactive: false
+                interactive: true
             }).addTo(markerLayer);
 
             drawPointsOfInterest(pointsOfInterest, route);
@@ -851,11 +860,19 @@
 
         positionMarker.setLatLng([lat, lon]);
 
-        positionMarker.bindPopup(
-            "Olemme tässä!<br>" +
-            km.toFixed(1) + " km"
-        );
+        //positionMarker.bindPopup(
+        //    "Olemme tässä!<br>" +
+        //    km.toFixed(1) + " km"
+        //);
 
+        positionMarker.bindPopup(
+            createRoutePointPopup(
+                "Olemme tässä!",
+                km,
+                lat,
+                lon
+            )
+        );
 
         // Update statistics
         const remainingKm = totalKm - km;
@@ -900,6 +917,15 @@
 
         inspectionMarker.setLatLng([lat, lon]);
 
+        inspectionMarker.bindPopup(
+            createRoutePointPopup(
+                "Tutkimuspiste",
+                inspectionKm,
+                lat,
+                lon
+            )
+        );
+
         const elevation = elevationAt(inspectionKm);
         inspectionReadout.textContent =
             inspectionKm.toFixed(1) + " km" +
@@ -919,6 +945,17 @@
             // Only the orange line changed, so dataset recalculation is unnecessary.
             elevationChart.draw();
         }
+        const streetViewLink =
+            document.getElementById("inspectionStreetView");
+
+        streetViewLink.href = createStreetViewUrl(
+            {},
+            lat,
+            lon,
+            inspectionKm
+        );
+
+        streetViewLink.hidden = false;
     }
 
     function inspectRoute(km, panMap = true) {
@@ -1288,7 +1325,8 @@
         elevationChart.update("none");
     }
 
-    function createPoiPopup(poi) {
+    //function createPoiPopup(poi) {
+    function createPoiPopup(poi, lat, lon, distanceKm) {
 
         const container = document.createElement("div");
 
@@ -1339,6 +1377,28 @@
             } catch (error) {
                 console.warn("Invalid POI URL", poi.url);
             }
+        }
+
+        // Automatically generated Street View link
+        if (poi.street_view !== false) {
+
+            const streetViewLink = document.createElement("a");
+
+            streetViewLink.href = createStreetViewUrl(
+                poi, lat, lon, distanceKm
+            );
+
+            streetViewLink.target = "_blank";
+            streetViewLink.rel = "noopener noreferrer";
+
+            streetViewLink.textContent = poi.street_view === true
+                ? "Avaa Google Street View"
+                : "Kokeile Google Street View -näkymää";
+
+            const paragraph = document.createElement("p");
+
+            paragraph.appendChild(streetViewLink);
+            container.appendChild(paragraph);
         }
 
         return container;
@@ -1414,7 +1474,8 @@
                 }
             )
             .bindTooltip(safePoiName(poi))
-            .bindPopup(createPoiPopup(poi))
+            //.bindPopup(createPoiPopup(poi))
+            .bindPopup(createPoiPopup(poi, lat, lon, distanceKm))
             .addTo(poiLayer);
 
             const markerIndex = activePoiMarkers.push(marker) - 1;
@@ -1447,6 +1508,98 @@
         const element = document.createElement("span");
         element.textContent = poi.name ?? "Kiinnostava kohde";
         return element;
+    }
+
+    function getRouteHeading(distanceKm) {
+
+        if (!route || !Number.isFinite(distanceKm)) {
+            return null;
+        }
+
+        const offsetKm = 0.02;
+
+        const before = turf.along(
+            route,
+            Math.max(0, distanceKm - offsetKm),
+            options
+        );
+
+        const after = turf.along(
+            route,
+            Math.min(totalKm, distanceKm + offsetKm),
+            options
+        );
+
+        if (turf.distance(before, after, options) < 0.000001) {
+            return null;
+        }
+
+        const bearing = turf.bearing(before, after);
+
+        return (bearing + 360) % 360;
+    }
+
+    function createStreetViewUrl(poi, lat, lon, distanceKm) {
+
+        const url = new URL("https://www.google.com/maps/@");
+
+        url.searchParams.set("api", "1");
+        url.searchParams.set("map_action", "pano");
+        url.searchParams.set("viewpoint", `${lat},${lon}`);
+
+        const heading = Number.isFinite(poi.street_view_heading)
+            ? poi.street_view_heading
+            : getRouteHeading(distanceKm);
+
+        if (Number.isFinite(heading)) {
+            url.searchParams.set("heading", heading.toFixed(1));
+        }
+
+        url.searchParams.set("pitch", "0");
+        url.searchParams.set("fov", "90");
+
+        return url.href;
+    }
+
+    function createRoutePointPopup(title, km, lat, lon) {
+
+        const container = document.createElement("div");
+
+        const heading = document.createElement("h3");
+        heading.textContent = title;
+        container.appendChild(heading);
+
+        const distance = document.createElement("p");
+        distance.textContent =
+            km.toFixed(1) + " km lähtöpisteestä";
+
+        container.appendChild(distance);
+
+        const elevation = elevationAt(km);
+
+        if (elevation !== null) {
+
+            const height = document.createElement("p");
+
+            height.textContent =
+                "Korkeus: " + elevation.toFixed(0) + " m";
+
+            container.appendChild(height);
+        }
+
+        const link = document.createElement("a");
+
+        link.href = createStreetViewUrl(
+            {}, lat, lon, km
+        );
+
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "Kokeile Google Street View -näkymää";
+
+        container.appendChild(link);
+
+        return container;
     }
 
     initialize();
