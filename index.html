@@ -97,6 +97,26 @@
             padding: 10px;
             border-top: 1px solid #ddd;
         }
+        #firebaseStatus {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        #firebaseStatusDot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #9ca3af;
+        }
+
+        #firebaseStatusText {
+            color: #888;
+        }
         progress {
             width: 90%;
             max-width: 700px;
@@ -195,12 +215,43 @@
 </div>
 
 <footer id="appFooter">
-    Matkahaaste <span id="appVersion"></span>
+
+    <div id="firebaseStatus">
+        <span id="firebaseStatusDot"></span>
+        <span id="firebaseStatusText">Yhdistetään...</span>
+    </div>
+
+    <div>
+        Matkahaaste <span id="appVersion"></span>
+    </div>
+
 </footer>
 
 <script type="module">
 
-    const APP_VERSION = "V1.1";
+    import { initializeApp } from
+        "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+
+    import { getDatabase, ref, onValue } from
+        "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+
+    // Your web app's Firebase configuration
+    const firebaseConfig = {
+      apiKey: "AIzaSyBzAfIr9jN1J5nIC2tVDjfM1BOmRRjYHCA",
+      authDomain: "villikerho-matkahaaste.firebaseapp.com",
+      databaseURL: "https://villikerho-matkahaaste-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "villikerho-matkahaaste",
+      storageBucket: "villikerho-matkahaaste.firebasestorage.app",
+      messagingSenderId: "554839711914",
+      appId: "1:554839711914:web:2313855a2c122ee7afb0d3"
+    };
+
+    // Initialize Firebase
+    const firebaseApp = initializeApp(firebaseConfig)
+
+    const db = getDatabase(firebaseApp);
+
+    const APP_VERSION = "V1.2";
 
     document.getElementById("appVersion").textContent = APP_VERSION;
 
@@ -224,6 +275,13 @@
         units: "kilometers"
     };
 
+
+    let unsubscribeProgress = null;
+
+    let firebaseConnected = false;
+    let firebaseConnectionKnown = false;
+    let firebaseDataReceived = false;
+    let firebaseReadError = false;
 
     // Current challenge data
     let route = null;
@@ -282,9 +340,166 @@
         return await response.json();
     }
 
+    function stopProgressSubscription() {
 
+        if (unsubscribeProgress) {
+            unsubscribeProgress();
+            unsubscribeProgress = null;
+        }
+    }
+
+    function monitorFirebaseConnection() {
+
+        const connectedRef = ref(db, ".info/connected");
+
+        onValue(connectedRef, (snapshot) => {
+
+            firebaseConnectionKnown = true;
+            firebaseConnected = snapshot.val() === true;
+
+            console.log("Firebase connected:", firebaseConnected);
+
+            updateFirebaseStatus();
+        });
+    }
+
+    function updateFirebaseStatus() {
+
+        const dot = document.getElementById("firebaseStatusDot");
+        const text = document.getElementById("firebaseStatusText");
+
+        if (!firebaseConnectionKnown) {
+
+            dot.style.backgroundColor = "#9ca3af";
+            text.textContent = "Firebase – yhdistetään...";
+
+        } else if (!firebaseConnected) {
+
+            dot.style.backgroundColor = "#dc2626";
+
+            text.textContent = firebaseDataReceived
+                ? "Firebase – yhteys katkennut, viimeisin arvo"
+                : "Firebase – ei yhteyttä, paikallinen varatieto";
+
+        } else if (firebaseReadError) {
+
+            dot.style.backgroundColor = "#dc2626";
+            text.textContent = "Firebase – lukuvirhe";
+
+        } else if (firebaseDataReceived) {
+
+            dot.style.backgroundColor = "#16a34a";
+            text.textContent = "Firebase – reaaliaikainen yhteys";
+
+        } else {
+
+            dot.style.backgroundColor = "#eab308";
+            text.textContent = "Paikallinen varatieto";
+        }
+    }
+
+    function subscribeProgress(challenge) {
+
+        stopProgressSubscription();
+
+        firebaseDataReceived = false;
+        firebaseReadError = false;
+
+        updateFirebaseStatus();
+
+        if (!challenge.id) {
+            console.warn("Challenge has no Firebase ID");
+            return;
+        }
+
+        const currentLoadId = loadId;
+
+        const progressRef = ref(
+            db,
+            `challenges/${challenge.id}/travelled_km`
+        );
+
+        unsubscribeProgress = onValue(
+            progressRef,
+
+            (snapshot) => {
+
+                if (currentLoadId !== loadId) {
+                    return;
+                }
+
+                const km = snapshot.val();
+
+                firebaseReadError = false;
+
+                if (Number.isFinite(km) && km >= 0) {
+
+                    console.log(
+                        "Firebase progress:",
+                        challenge.id,
+                        km
+                    );
+
+                    firebaseDataReceived = true;
+
+                    slider.value = Math.min(km, totalKm);
+
+                    updateProgress(km);
+
+                } else {
+
+                    console.warn(
+                        "No valid Firebase data:",
+                        challenge.id
+                    );
+
+                    firebaseDataReceived = false;
+
+                    // Restore local fallback value
+                    const fallbackKm = Number(
+                        challenge.travelled_km ?? 0
+                    );
+
+                    if (Number.isFinite(fallbackKm) &&
+                        fallbackKm >= 0) {
+
+                        slider.value = Math.min(
+                            fallbackKm, totalKm
+                        );
+
+                        updateProgress(fallbackKm);
+                    }
+                }
+
+                updateFirebaseStatus();
+            },
+
+            (error) => {
+
+                if (currentLoadId !== loadId) {
+                    return;
+                }
+
+                console.error(
+                    "Firebase subscription error:",
+                    error
+                );
+
+                firebaseReadError = true;
+
+                updateFirebaseStatus();
+            }
+        );
+    }
     // Load selected challenge
     async function loadChallenge(index) {
+
+        stopProgressSubscription();
+
+        firebaseDataReceived = false;
+        firebaseReadError = false;
+
+        updateFirebaseStatus();
 
         const currentLoadId = ++loadId;
         const challenge = challenges[index];
@@ -400,6 +615,9 @@
 
             slider.disabled = false;
 
+            // Start listening for Firebase updates
+            subscribeProgress(challenge);
+
         } catch (error) {
 
             if (currentLoadId === loadId) {
@@ -499,6 +717,8 @@
     async function initialize() {
 
         try {
+
+            monitorFirebaseConnection();
 
             challenges = await loadJson(
                 "./data/challenges.json"
