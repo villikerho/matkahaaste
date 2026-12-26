@@ -69,6 +69,56 @@
         #distanceSlider {
             width: 90%;
             max-width: 700px;
+            accent-color: #d97706;
+        }
+
+        #inspectionReadout {
+            color: #92400e;
+            font-weight: bold;
+        }
+
+        #resetInspection {
+            padding: 8px 14px;
+            margin-top: 8px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            color: #203b50;
+            background: white;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        #routeLegend {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px 16px;
+            padding: 8px 12px;
+            color: #374151;
+            font-size: 12px;
+        }
+
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .legend-dot {
+            display: inline-block;
+            border-radius: 50%;
+            width: 10px;
+            height: 10px;
+        }
+
+        .route-marker {
+            background: transparent;
+            border: none;
+        }
+
+        .route-marker svg {
+            display: block;
+            filter: drop-shadow(0 1px 2px #0005);
         }
         #challengeSelector {
             padding: 15px;
@@ -86,9 +136,16 @@
         }
         #elevationContainer {
             position: relative;
-            height: 180px;
-            padding: 15px;
+            box-sizing: border-box;
+            width: 100%;
+            height: 200px;
+            padding: 10px;
             background: white;
+        }
+
+        #elevationChart {
+            display: block;
+            max-width: 100%;
         }
         #appFooter {
             text-align: center;
@@ -171,8 +228,14 @@
 
 <div id="map"></div>
 
-<div id="elevationContainer">
-    <canvas id="elevationChart"></canvas>
+<div id="routeLegend">
+    <span class="legend-item"><span class="legend-dot" style="background:#16a34a"></span>Kuljettu / nykyinen sijainti</span>
+    <span class="legend-item"><span class="legend-dot" style="background:#f59e0b"></span>Tutkimuspiste</span>
+    <span class="legend-item"><span class="legend-dot" style="background:#2563eb"></span>Kiinnostava kohde</span>
+</div>
+
+<div id="elevationContainer" style="display:none">
+    <canvas id="elevationChart" aria-label="Reitin korkeusprofiili" role="img"></canvas>
 </div>
 
 <div id="statistics">
@@ -203,14 +266,18 @@
 
     <progress id="progressBar" value="0" max="100"></progress>
 
-    <p>Kokeile muuttaa kuljettua kilometrimäärää:</p>
+    <p><label for="distanceSlider">Tutki reittiä (ei muuta kuljettua matkaa)</label></p>
+    <p id="inspectionReadout">–</p>
 
     <input type="range"
            id="distanceSlider"
            min="0"
            max="100"
-           step="0.1"
-           value="0">
+           step="any"
+           value="0"
+           disabled>
+
+    <div><button type="button" id="resetInspection" disabled>Palaa nykyiseen sijaintiin</button></div>
 
 </div>
 
@@ -247,11 +314,11 @@
     };
 
     // Initialize Firebase
-    const firebaseApp = initializeApp(firebaseConfig)
+    const firebaseApp = initializeApp(firebaseConfig);
 
     const db = getDatabase(firebaseApp);
 
-    const APP_VERSION = "V1.2";
+    const APP_VERSION = "V1.3";
 
     document.getElementById("appVersion").textContent = APP_VERSION;
 
@@ -261,6 +328,14 @@
     map.createPane("poiPane");
 
     map.getPane("poiPane").style.zIndex = 450;
+
+    map.createPane("positionPane");
+    map.getPane("positionPane").style.zIndex = 420;
+
+    map.createPane("inspectionPane");
+    map.getPane("inspectionPane").style.zIndex = 440;
+    // The orange ring must not intercept clicks on POIs or other markers.
+    map.getPane("inspectionPane").style.pointerEvents = "none";
 
     L.tileLayer(
         "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
@@ -277,6 +352,7 @@
 
 
     let unsubscribeProgress = null;
+    let unsubscribePoi = null;
 
     let firebaseConnected = false;
     let firebaseConnectionKnown = false;
@@ -291,7 +367,13 @@
     let loadId = 0;
 
     let elevationChart = null;
+    let elevationProfile = [];
     let elevationProgressKm = 0;
+    let travelledKm = 0;
+    let inspectionKm = 0;
+    let inspectionMarker = null;
+    let inspectionFollowsProgress = true;
+    let activePoiMarkers = [];
 
     // Map layers
     const plannedLayer = L.geoJSON(null, {
@@ -322,6 +404,24 @@
 
     const slider =
         document.getElementById("distanceSlider");
+    const resetInspection = document.getElementById("resetInspection");
+    const inspectionReadout = document.getElementById("inspectionReadout");
+
+    const startIcon = L.divIcon({
+        className: "route-marker",
+        html: '<svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#15803d" stroke="white" stroke-width="2"/><path d="M12 8 L24 16 L12 24 Z" fill="white"/></svg>',
+        iconSize: [32, 32],
+        iconAnchor: [16, 16],
+        popupAnchor: [0, -16]
+    });
+
+    const finishIcon = L.divIcon({
+        className: "route-marker",
+        html: '<svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#334155" stroke="white" stroke-width="2"/><path d="M9 8 V25" stroke="white" stroke-width="2"/><path d="M10 8 H25 V20 H10 Z" fill="white"/><path d="M10 8 h5 v4 h-5z M20 8 h5 v4 h-5z M15 12 h5 v4 h-5z M10 16 h5 v4 h-5z M20 16 h5 v4 h-5z" fill="#334155"/></svg>',
+        iconSize: [32, 32],
+        iconAnchor: [16, 16],
+        popupAnchor: [0, -16]
+    });
 
 
     // Load JSON file
@@ -442,8 +542,6 @@
 
                     firebaseDataReceived = true;
 
-                    slider.value = Math.min(km, totalKm);
-
                     updateProgress(km);
 
                 } else {
@@ -462,10 +560,6 @@
 
                     if (Number.isFinite(fallbackKm) &&
                         fallbackKm >= 0) {
-
-                        slider.value = Math.min(
-                            fallbackKm, totalKm
-                        );
 
                         updateProgress(fallbackKm);
                     }
@@ -491,10 +585,68 @@
             }
         );
     }
+    function stopPoiSubscription() {
+        if (unsubscribePoi) {
+            unsubscribePoi();
+            unsubscribePoi = null;
+        }
+    }
+
+    // Accept both Firebase child objects and older JSON arrays.
+    function normalizePoiList(value) {
+        if (value === null || typeof value !== "object") {
+            return [];
+        }
+
+        return Object.values(value).filter(
+            poi => poi && typeof poi === "object" && !Array.isArray(poi)
+        );
+    }
+
+    function subscribePoi(challenge, localPoints) {
+        stopPoiSubscription();
+
+        if (!challenge.id) {
+            return;
+        }
+
+        const currentLoadId = loadId;
+        const poiRef = ref(db, `challenges/${challenge.id}/poi`);
+
+        unsubscribePoi = onValue(poiRef, snapshot => {
+            if (currentLoadId !== loadId) {
+                return;
+            }
+
+            const value = snapshot.val();
+
+            // Local files remain a migration fallback. Remove "poi" from
+            // challenges.json once that challenge has been migrated.
+            //const points = value === null
+            //    ? localPoints
+            //    : normalizePoiList(value);
+
+            const points = [
+                ...localPoints,
+                ...normalizePoiList(value)
+            ];
+
+            drawPointsOfInterest(points, route);
+        }, error => {
+            if (currentLoadId !== loadId) {
+                return;
+            }
+
+            // Retain the last successfully displayed set of points.
+            console.warn("Firebase POI read error:", challenge.id, error);
+        });
+    }
+
     // Load selected challenge
     async function loadChallenge(index) {
 
         stopProgressSubscription();
+        stopPoiSubscription();
 
         firebaseDataReceived = false;
         firebaseReadError = false;
@@ -505,6 +657,7 @@
         const challenge = challenges[index];
 
         slider.disabled = true;
+        resetInspection.disabled = true;
 
         try {
 
@@ -518,9 +671,9 @@
 
                 try {
 
-                    pointsOfInterest = await loadJson(
+                    pointsOfInterest = normalizePoiList(await loadJson(
                         "./data/" + challenge.poi
-                    );
+                    ));
 
                 } catch (error) {
 
@@ -556,12 +709,15 @@
             plannedLayer.clearLayers();
             travelledLayer.clearLayers();
             markerLayer.clearLayers();
+            poiLayer.clearLayers();
+            activePoiMarkers = [];
 
-            // Set new route
+            // Set new route and reset the independent inspection position.
             route = newRoute;
             totalKm = newTotalKm;
-
-            drawPointsOfInterest(pointsOfInterest, route);
+            travelledKm = Math.min(initialKm, totalKm);
+            inspectionKm = travelledKm;
+            inspectionFollowsProgress = true;
 
             createElevationChart(route);
 
@@ -576,11 +732,19 @@
             const end =
                 coordinates[coordinates.length - 1];
 
-            L.marker([start[1], start[0]])
+            L.marker([start[1], start[0]], {
+                icon: startIcon,
+                title: "Lähtö",
+                alt: "Lähtö"
+            })
                 .bindPopup("Lähtö")
                 .addTo(markerLayer);
 
-            L.marker([end[1], end[0]])
+            L.marker([end[1], end[0]], {
+                icon: finishIcon,
+                title: "Maali",
+                alt: "Maali"
+            })
                 .bindPopup("Maali")
                 .addTo(markerLayer);
 
@@ -589,6 +753,7 @@
             positionMarker = L.circleMarker(
                 [start[1], start[0]],
                 {
+                    pane: "positionPane",
                     radius: 9,
                     color: "white",
                     weight: 3,
@@ -597,6 +762,18 @@
                 }
             ).addTo(markerLayer);
 
+
+            // A separate orange ring leaves the route and actual marker visible.
+            inspectionMarker = L.circleMarker([start[1], start[0]], {
+                pane: "inspectionPane",
+                radius: 16,
+                color: "#f59e0b",
+                weight: 3,
+                fill: false,
+                interactive: false
+            }).addTo(markerLayer);
+
+            drawPointsOfInterest(pointsOfInterest, route);
 
             // Fit map to selected route
             map.fitBounds(
@@ -614,9 +791,11 @@
             updateProgress(initialKm);
 
             slider.disabled = false;
+            resetInspection.disabled = false;
 
-            // Start listening for Firebase updates
+            // Subscribe only after all route layers and chart are ready.
             subscribeProgress(challenge);
+            subscribePoi(challenge, pointsOfInterest);
 
         } catch (error) {
 
@@ -635,7 +814,12 @@
             return;
         }
 
+        if (!Number.isFinite(km)) {
+            return;
+        }
+
         km = Math.max(0, Math.min(km, totalKm));
+        travelledKm = km;
 
         travelledLayer.clearLayers();
 
@@ -693,15 +877,66 @@
         document.getElementById("progressBar").value =
             percentage;
 
-        // Update elevation chart
+        // Firebase changes real progress only. The inspection point follows
+        // until the visitor starts exploring manually.
+        if (inspectionFollowsProgress) {
+            updateInspection(km, false, false);
+        }
+
         updateElevationProgress(km);
     }
 
-    // Slider event
+    function updateInspection(km, panMap = false, redraw = true) {
+        if (!route || !inspectionMarker || !Number.isFinite(km)) {
+            return;
+        }
+
+        inspectionKm = Math.max(0, Math.min(km, totalKm));
+        slider.value = inspectionKm;
+
+        const [lon, lat] = turf.along(
+            route, inspectionKm, options
+        ).geometry.coordinates;
+
+        inspectionMarker.setLatLng([lat, lon]);
+
+        const elevation = elevationAt(inspectionKm);
+        inspectionReadout.textContent =
+            inspectionKm.toFixed(1) + " km" +
+            (elevation === null
+                ? " · Ei korkeustietoa"
+                : " · Korkeus " + elevation.toFixed(0) + " m");
+
+        if (panMap) {
+            // Keep the selected point visible without changing the map zoom.
+            map.panInside([lat, lon], {
+                padding: [24, 24],
+                animate: false
+            });
+        }
+
+        if (redraw && elevationChart) {
+            // Only the orange line changed, so dataset recalculation is unnecessary.
+            elevationChart.draw();
+        }
+    }
+
+    function inspectRoute(km, panMap = true) {
+        if (slider.disabled) {
+            return;
+        }
+        inspectionFollowsProgress = false;
+        updateInspection(km, panMap);
+    }
+
+    // The slider must never call updateProgress() or write to Firebase.
     slider.addEventListener("input", function() {
+        inspectRoute(Number(this.value));
+    });
 
-        updateProgress(Number(this.value));
-
+    resetInspection.addEventListener("click", () => {
+        inspectionFollowsProgress = true;
+        updateInspection(travelledKm, true);
     });
 
 
@@ -785,6 +1020,40 @@
         return profile;
     }
 
+    // Interpolate height by distance, but never invent missing heights.
+    function elevationAt(km) {
+        const profile = elevationProfile;
+        if (profile.length === 0 || !Number.isFinite(km)) {
+            return null;
+        }
+
+        const distance = Math.max(0, Math.min(km, profile[profile.length - 1].x));
+
+        // Binary search for the first point at or after the requested distance.
+        let lo = 0;
+        let hi = profile.length - 1;
+        while (lo < hi) {
+            const mid = Math.floor((lo + hi) / 2);
+            if (profile[mid].x < distance) {
+                lo = mid + 1;
+            } else {
+                hi = mid;
+            }
+        }
+
+        const b = profile[lo];
+        if (lo === 0 || Math.abs(b.x - distance) < 1e-8) {
+            return b.y;
+        }
+
+        const a = profile[lo - 1];
+        if (a.y === null || b.y === null || b.x <= a.x) {
+            return null;
+        }
+
+        return a.y + (b.y - a.y) * (distance - a.x) / (b.x - a.x);
+    }
+
     const elevationProgressPlugin = {
 
         id: "elevationProgress",
@@ -793,28 +1062,31 @@
 
             const { ctx, chartArea, scales } = chart;
 
-            const x = scales.x.getPixelForValue(
-                elevationProgressKm
-            );
-
-            if (x < chartArea.left ||
-                x > chartArea.right) {
+            if (!chartArea || !scales.x) {
                 return;
             }
 
             ctx.save();
 
-            // Draw vertical progress line
-            ctx.beginPath();
+            function drawLine(km, color, dash, width) {
+                const x = scales.x.getPixelForValue(km);
+                if (!Number.isFinite(x) ||
+                    x < chartArea.left - 0.5 ||
+                    x > chartArea.right + 0.5) {
+                    return;
+                }
+                ctx.beginPath();
+                ctx.strokeStyle = color;
+                ctx.lineWidth = width;
+                ctx.setLineDash(dash);
+                ctx.moveTo(x, chartArea.top);
+                ctx.lineTo(x, chartArea.bottom);
+                ctx.stroke();
+            }
 
-            ctx.strokeStyle = "#16a34a";
-            ctx.lineWidth = 2;
-            ctx.setLineDash([5, 4]);
-
-            ctx.moveTo(x, chartArea.top);
-            ctx.lineTo(x, chartArea.bottom);
-
-            ctx.stroke();
+            // Keep both colors distinguishable when the two positions coincide.
+            drawLine(inspectionKm, "#f59e0b", [], 2);
+            drawLine(elevationProgressKm, "#16a34a", [5, 4], 2);
 
             ctx.restore();
         }
@@ -823,13 +1095,14 @@
     function createElevationChart(route) {
 
         const profile = calculateElevationProfile(route);
+        elevationProfile = profile;
 
         if (elevationChart) {
             elevationChart.destroy();
             elevationChart = null;
         }
 
-        elevationProgressKm = 0;
+        elevationProgressKm = travelledKm;
 
         const container =
             document.getElementById("elevationContainer");
@@ -856,6 +1129,7 @@
                 data: {
                     datasets: [{
                         label: "Korkeus",
+                        order: 1,
 
                         data: profile,
 
@@ -889,6 +1163,18 @@
                                     : "#80808025";
                             }
                         }
+                    }, {
+                        type: "scatter",
+                        label: "Kiinnostava kohde",
+                        order: 0,
+                        data: [],
+                        pointRadius: 5,
+                        pointHitRadius: 8,
+                        pointHoverRadius: 7,
+                        pointBackgroundColor: "#2563eb",
+                        pointBorderColor: "#ffffff",
+                        pointBorderWidth: 1.5,
+                        showLine: false
                     }]
                 },
 
@@ -899,6 +1185,39 @@
                     maintainAspectRatio: false,
 
                     animation: false,
+
+                    interaction: {
+                        mode: "nearest",
+                        intersect: true
+                    },
+
+                    onClick(event, elements, chart) {
+                        if (slider.disabled) {
+                            return;
+                        }
+
+                        const poiHit = elements.find(item => item.datasetIndex === 1);
+                        if (poiHit) {
+                            const point = chart.data.datasets[1].data[poiHit.index];
+                            const marker = activePoiMarkers[point.markerIndex];
+                            if (marker) {
+                                inspectRoute(point.x, false);
+                                map.panInside(marker.getLatLng(), {
+                                    padding: [30, 30],
+                                    animate: false
+                                });
+                                marker.openPopup();
+                            }
+                            return;
+                        }
+
+                        if (event.x >= chart.chartArea.left &&
+                            event.x <= chart.chartArea.right &&
+                            event.y >= chart.chartArea.top &&
+                            event.y <= chart.chartArea.bottom) {
+                            inspectRoute(chart.scales.x.getValueForPixel(event.x));
+                        }
+                    },
 
                     scales: {
 
@@ -927,11 +1246,35 @@
 
                         legend: {
                             display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                title(items) {
+                                    if (!items.length) return "";
+                                    const item = items[0];
+                                    return item.datasetIndex === 1
+                                        ? item.raw.name
+                                        : item.parsed.x.toFixed(1) + " km";
+                                },
+                                label(item) {
+                                    const height = item.parsed.y.toFixed(0) + " m";
+                                    return item.datasetIndex === 1
+                                        ? item.parsed.x.toFixed(1) + " km · " + height
+                                        : "Korkeus " + height;
+                                }
+                            }
                         }
                     }
                 }
             }
         );
+
+        const chart = elevationChart;
+        requestAnimationFrame(() => {
+            if (elevationChart === chart) {
+                chart.resize();
+            }
+        });
     }
 
     function updateElevationProgress(km) {
@@ -950,11 +1293,11 @@
         const container = document.createElement("div");
 
         const title = document.createElement("h3");
-        title.textContent = poi.name;
+        title.textContent = poi.name ?? "Kiinnostava kohde";
 
         container.appendChild(title);
 
-        if (poi.distance_km != null) {
+        if (Number.isFinite(poi.distance_km)) {
 
             const distance = document.createElement("p");
 
@@ -987,7 +1330,8 @@
                     link.href = url.href;
                     link.target = "_blank";
                     link.rel = "noopener noreferrer";
-                    link.textContent = "Tutustu kohteeseen";
+                    //link.textContent = "Tutustu kohteeseen";
+                    link.textContent = poi.url_label || "Tutustu kohteeseen";
 
                     container.appendChild(link);
                 }
@@ -1003,11 +1347,14 @@
     function drawPointsOfInterest(points, route) {
 
         poiLayer.clearLayers();
+        activePoiMarkers = [];
+        const chartPoints = [];
 
         for (const poi of points) {
 
             let lat;
             let lon;
+            let distanceKm;
 
             // Position based on distance along the route
             if (Number.isFinite(poi.distance_km)) {
@@ -1024,21 +1371,37 @@
                 );
 
                 [lon, lat] = position.geometry.coordinates;
+                distanceKm = poi.distance_km;
 
             // Position based on explicit coordinates
             } else if (
-                Number.isFinite(poi.lat) &&
-                Number.isFinite(poi.lon)
+                Number.isFinite(poi.lat) && Math.abs(poi.lat) <= 90 &&
+                Number.isFinite(poi.lon) && Math.abs(poi.lon) <= 180
             ) {
 
                 lat = poi.lat;
                 lon = poi.lon;
 
+                // Keep the original marker position on the map. Project it
+                // onto the route only for chart and inspection coordinates.
+                try {
+                    const snapped = turf.nearestPointOnLine(
+                        route, [lon, lat], options
+                    );
+                    if (Number.isFinite(snapped.properties.location)) {
+                        distanceKm = Math.max(0, Math.min(
+                            snapped.properties.location, totalKm
+                        ));
+                    }
+                } catch (error) {
+                    console.warn("Could not project POI to route", poi, error);
+                }
+
             } else {
                 continue;
             }
 
-            L.circleMarker(
+            const marker = L.circleMarker(
                 [lat, lon],
                 {
                     pane: "poiPane",
@@ -1050,10 +1413,40 @@
                     fillOpacity: 0.5
                 }
             )
-            .bindTooltip(poi.name)
+            .bindTooltip(safePoiName(poi))
             .bindPopup(createPoiPopup(poi))
             .addTo(poiLayer);
+
+            const markerIndex = activePoiMarkers.push(marker) - 1;
+
+            if (Number.isFinite(distanceKm)) {
+                marker.on("click", () => {
+                    inspectRoute(distanceKm, false);
+                });
+
+                const height = elevationAt(distanceKm);
+                if (height !== null) {
+                    chartPoints.push({
+                        x: distanceKm,
+                        y: height,
+                        name: String(poi.name ?? "Kiinnostava kohde"),
+                        markerIndex
+                    });
+                }
+            }
         }
+
+        if (elevationChart) {
+            elevationChart.data.datasets[1].data = chartPoints;
+            elevationChart.update("none");
+        }
+    }
+
+    // Leaflet interprets plain tooltip strings as HTML. Use textContent instead.
+    function safePoiName(poi) {
+        const element = document.createElement("span");
+        element.textContent = poi.name ?? "Kiinnostava kohde";
+        return element;
     }
 
     initialize();
