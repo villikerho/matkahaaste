@@ -66,20 +66,65 @@
             text-align: center;
         }
 
+        #inspectionControls {
+            text-align: center;
+            background: white;
+            padding: 5px 15px 15px;
+        }
+
+        #inspectionControls label {
+            display: block;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        #chartDragHint {
+            font-size: 12px;
+            color: #64748b;
+            margin: 4px 0 0;
+        }
+
         #distanceSlider {
-            width: 90%;
-            max-width: 700px;
+            width: 95%;
+            max-width: 900px;
+            min-height: 32px;
             accent-color: #d97706;
+            margin: 0;
+            vertical-align: middle;
+        }
+
+        #inspectionActions {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        #inspectionStreetView:not([hidden]) {
+            display: inline-flex;
+            align-items: center;
+            min-height: 40px;
+            padding: 0 12px;
+            box-sizing: border-box;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            color: #1d4ed8;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: bold;
         }
 
         #inspectionReadout {
             color: #92400e;
             font-weight: bold;
+            margin: 4px 0 8px;
         }
 
         #resetInspection {
             padding: 8px 14px;
-            margin-top: 8px;
+            min-height: 40px;
+            box-sizing: border-box;
             border: 1px solid #d1d5db;
             border-radius: 6px;
             color: #203b50;
@@ -146,6 +191,12 @@
         #elevationChart {
             display: block;
             max-width: 100%;
+            /* Horizontal dragging while leaving vertical page scrolling available. */
+            touch-action: pan-y;
+            touch-action: pan-y pinch-zoom;
+            cursor: ew-resize;
+            user-select: none;
+            -webkit-user-select: none;
         }
         #appFooter {
             text-align: center;
@@ -182,6 +233,25 @@
         }
         @media screen and (max-width: 768px) {
 
+            #statistics {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 8px;
+                padding: 8px 12px;
+            }
+
+            .stat {
+                font-size: 13px;
+            }
+
+            .stat-value {
+                font-size: 22px;
+            }
+
+            #controls {
+                padding: 5px 10px 10px;
+            }
+            
             #map {
                 width: calc(100% - 60px);
                 margin: 0 auto;
@@ -226,18 +296,6 @@
 
 </div>
 
-<div id="map"></div>
-
-<div id="routeLegend">
-    <span class="legend-item"><span class="legend-dot" style="background:#16a34a"></span>Kuljettu / nykyinen sijainti</span>
-    <span class="legend-item"><span class="legend-dot" style="background:#f59e0b"></span>Tutkimuspiste</span>
-    <span class="legend-item"><span class="legend-dot" style="background:#2563eb"></span>Kiinnostava kohde</span>
-</div>
-
-<div id="elevationContainer" style="display:none">
-    <canvas id="elevationChart" aria-label="Reitin korkeusprofiili" role="img"></canvas>
-</div>
-
 <div id="statistics">
 
     <div class="stat">
@@ -266,8 +324,23 @@
 
     <progress id="progressBar" value="0" max="100"></progress>
 
-    <p><label for="distanceSlider">Tutki reittiä (ei muuta kuljettua matkaa)</label></p>
-    <p id="inspectionReadout">–</p>
+</div>
+
+<div id="map"></div>
+
+<div id="routeLegend">
+    <span class="legend-item"><span class="legend-dot" style="background:#16a34a"></span>Kuljettu / nykyinen sijainti</span>
+    <span class="legend-item"><span class="legend-dot" style="background:#f59e0b"></span>Tutkimuspiste</span>
+    <span class="legend-item"><span class="legend-dot" style="background:#2563eb"></span>Kiinnostava kohde</span>
+</div>
+
+<div id="elevationContainer" style="display:none">
+    <canvas id="elevationChart" aria-label="Reitin korkeusprofiili" role="img"></canvas>
+</div>
+
+<div id="inspectionControls">
+    <label for="distanceSlider">Tutki reittiä (ei muuta kuljettua matkaa)</label>
+    <p id="chartDragHint" hidden>Vedä oranssia viivaa korkeuskuvaajassa tai käytä säädintä.</p>
 
     <input type="range"
            id="distanceSlider"
@@ -277,16 +350,15 @@
            value="0"
            disabled>
 
-    <div><button type="button" id="resetInspection" disabled>Palaa nykyiseen sijaintiin</button></div>
+    <p id="inspectionReadout">–</p>
 
-    <p>
+    <div id="inspectionActions">
+        <button type="button" id="resetInspection" disabled>Nykyinen sijainti</button>
         <a id="inspectionStreetView"
-           target="_blank"
+           target="_self"
            rel="noopener noreferrer"
-           hidden>
-            Kokeile Google Street View -näkymää
-        </a>
-    </p>
+           hidden>Kokeile Street View</a>
+    </div>
 </div>
 
 <footer id="appFooter">
@@ -326,7 +398,7 @@
 
     const db = getDatabase(firebaseApp);
 
-    const APP_VERSION = "V1.4";
+    const APP_VERSION = "V1.5";
 
     document.getElementById("appVersion").textContent = APP_VERSION;
 
@@ -383,6 +455,12 @@
     let inspectionMarker = null;
     let inspectionFollowsProgress = true;
     let activePoiMarkers = [];
+    let loadedChallengeIndex = -1;
+    let profileDrag = null;
+    let suppressChartClickUntil = 0;
+
+    // Only the browser tab remembers the return position; never write it to Firebase.
+    const STREET_VIEW_RETURN_KEY = "matkahaaste.streetview.return:" + location.pathname;
 
     // Map layers
     const plannedLayer = L.geoJSON(null, {
@@ -415,6 +493,9 @@
         document.getElementById("distanceSlider");
     const resetInspection = document.getElementById("resetInspection");
     const inspectionReadout = document.getElementById("inspectionReadout");
+    const inspectionStreetView = document.getElementById("inspectionStreetView");
+    const elevationCanvas = document.getElementById("elevationChart");
+    const chartDragHint = document.getElementById("chartDragHint");
 
     const startIcon = L.divIcon({
         className: "route-marker",
@@ -629,12 +710,7 @@
 
             const value = snapshot.val();
 
-            // Local files remain a migration fallback. Remove "poi" from
-            // challenges.json once that challenge has been migrated.
-            //const points = value === null
-            //    ? localPoints
-            //    : normalizePoiList(value);
-
+            // Display both local and Firebase POIs.
             const points = [
                 ...localPoints,
                 ...normalizePoiList(value)
@@ -652,8 +728,9 @@
     }
 
     // Load selected challenge
-    async function loadChallenge(index) {
+    async function loadChallenge(index, returnState = null) {
 
+        cancelProfileDrag();
         stopProgressSubscription();
         stopPoiSubscription();
 
@@ -667,6 +744,8 @@
 
         slider.disabled = true;
         resetInspection.disabled = true;
+        inspectionStreetView.hidden = true;
+        inspectionReadout.textContent = "–";
 
         try {
 
@@ -799,6 +878,26 @@
 
             updateProgress(initialKm);
 
+            // Restore an independent inspection point only for a matching route.
+            if (returnState) {
+                if (returnState.followsProgress === false &&
+                    Number.isFinite(returnState.inspectionKm)) {
+                    inspectionFollowsProgress = false;
+                    updateInspection(returnState.inspectionKm, false);
+                }
+
+                const center = returnState.center;
+                if (Array.isArray(center) && center.length === 2 &&
+                    center.every(Number.isFinite) &&
+                    Math.abs(center[0]) <= 90 &&
+                    Number.isFinite(returnState.zoom)) {
+                    const zoom = Math.max(map.getMinZoom(),
+                        Math.min(returnState.zoom, map.getMaxZoom()));
+                    map.setView(center, zoom, { animate: false });
+                }
+            }
+
+            loadedChallengeIndex = index;
             slider.disabled = false;
             resetInspection.disabled = false;
 
@@ -806,12 +905,15 @@
             subscribeProgress(challenge);
             subscribePoi(challenge, pointsOfInterest);
 
+            return true;
+
         } catch (error) {
 
             if (currentLoadId === loadId) {
                 console.error(error);
                 alert("Reitin lataaminen epäonnistui: " + error.message);
             }
+            return false;
         }
     }
 
@@ -917,12 +1019,15 @@
 
         inspectionMarker.setLatLng([lat, lon]);
 
+        const streetViewUrl = createStreetViewUrl({}, lat, lon, inspectionKm);
+
         inspectionMarker.bindPopup(
             createRoutePointPopup(
                 "Tutkimuspiste",
                 inspectionKm,
                 lat,
-                lon
+                lon,
+                streetViewUrl
             )
         );
 
@@ -945,17 +1050,8 @@
             // Only the orange line changed, so dataset recalculation is unnecessary.
             elevationChart.draw();
         }
-        const streetViewLink =
-            document.getElementById("inspectionStreetView");
-
-        streetViewLink.href = createStreetViewUrl(
-            {},
-            lat,
-            lon,
-            inspectionKm
-        );
-
-        streetViewLink.hidden = false;
+        inspectionStreetView.href = streetViewUrl;
+        inspectionStreetView.hidden = false;
     }
 
     function inspectRoute(km, panMap = true) {
@@ -976,6 +1072,160 @@
         updateInspection(travelledKm, true);
     });
 
+
+    // Drag the orange inspection line with a mouse, pen or one finger.
+    function getChartPointer(event) {
+        if (!elevationChart) return null;
+        const rect = elevationCanvas.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return null;
+        return {
+            x: (event.clientX - rect.left) * elevationChart.width / rect.width,
+            y: (event.clientY - rect.top) * elevationChart.height / rect.height
+        };
+    }
+
+    function cancelProfileDrag(pointerId = null) {
+        if (!profileDrag ||
+            (pointerId !== null && pointerId !== profileDrag.pointerId)) {
+            return;
+        }
+
+        const drag = profileDrag;
+        profileDrag = null;
+
+        if (drag.moved) {
+            // Prevent the final pointer up from acting as a POI/chart click.
+            suppressChartClickUntil = performance.now() + 350;
+        }
+
+        if (elevationCanvas.hasPointerCapture(drag.pointerId)) {
+            elevationCanvas.releasePointerCapture(drag.pointerId);
+        }
+    }
+
+    elevationCanvas.addEventListener("pointerdown", event => {
+        if (!elevationChart || slider.disabled ||
+            !event.isPrimary || event.button !== 0 || profileDrag) {
+            return;
+        }
+
+        const point = getChartPointer(event);
+        if (!point) return;
+
+        const area = elevationChart.chartArea;
+        const lineX = elevationChart.scales.x.getPixelForValue(inspectionKm);
+
+        if (Math.abs(point.x - lineX) <= 22 &&
+            point.y >= area.top && point.y <= area.bottom) {
+
+            profileDrag = {
+                pointerId: event.pointerId,
+                chart: elevationChart,
+                startX: point.x,
+                startY: point.y,
+                offsetX: point.x - lineX,
+                moved: false
+            };
+
+            // Do not block the browser's vertical scrolling on pointerdown.
+            elevationCanvas.setPointerCapture(event.pointerId);
+        }
+    });
+
+    elevationCanvas.addEventListener("pointermove", event => {
+        if (!profileDrag || profileDrag.pointerId !== event.pointerId) return;
+
+        if (slider.disabled || profileDrag.chart !== elevationChart) {
+            cancelProfileDrag(event.pointerId);
+            return;
+        }
+
+        const point = getChartPointer(event);
+        if (!point) return;
+        const dx = Math.abs(point.x - profileDrag.startX);
+        const dy = Math.abs(point.y - profileDrag.startY);
+
+        if (!profileDrag.moved) {
+            // A vertical movement belongs to page scrolling, not inspection.
+            if (dy > 8 && dy > dx) {
+                cancelProfileDrag(event.pointerId);
+                return;
+            }
+            if (dx <= 4) return;
+            profileDrag.moved = true;
+        }
+
+        const km = elevationChart.scales.x.getValueForPixel(
+            point.x - profileDrag.offsetX
+        );
+
+        inspectRoute(km);
+
+        if (event.cancelable) event.preventDefault();
+    }, { passive: false });
+
+    function finishProfileDrag(event) {
+        cancelProfileDrag(event.pointerId);
+    }
+
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+        elevationCanvas.addEventListener(type, finishProfileDrag);
+    }
+
+    // Generated Street View links use the same tab on touch devices.
+    function configureStreetViewLink(link) {
+        function updateTarget() {
+            link.target = window.matchMedia("(pointer: coarse)").matches
+                ? "_self"
+                : "_blank";
+        }
+
+        updateTarget();
+
+        link.addEventListener("click", () => {
+            updateTarget();
+            if (link.target === "_self") rememberStreetViewReturn();
+        });
+    }
+
+    function rememberStreetViewReturn() {
+        const challenge = challenges[loadedChallengeIndex];
+        if (!challenge || slider.disabled || !route) return;
+
+        try {
+            const center = map.getCenter();
+            sessionStorage.setItem(STREET_VIEW_RETURN_KEY, JSON.stringify({
+                challenge: String(challenge.id ?? challenge.route),
+                inspectionKm,
+                followsProgress: inspectionFollowsProgress,
+                center: [center.lat, center.lng],
+                zoom: map.getZoom(),
+                scrollY: window.scrollY
+            }));
+        } catch (error) {
+            // Private browsing or a storage restriction must not block navigation.
+            console.warn("Could not save Street View return position:", error);
+        }
+    }
+
+    function takeStreetViewReturn() {
+        try {
+            const raw = sessionStorage.getItem(STREET_VIEW_RETURN_KEY);
+            sessionStorage.removeItem(STREET_VIEW_RETURN_KEY);
+            if (!raw) return null;
+            const state = JSON.parse(raw);
+            return state && typeof state.challenge === "string" ? state : null;
+        } catch (error) {
+            return null;
+        }
+    }
+
+    // Back/forward cache preserves the running page without reinitializing it.
+    window.addEventListener("pageshow", event => {
+        if (event.persisted) takeStreetViewReturn();
+    });
+
+    configureStreetViewLink(inspectionStreetView);
 
     // Challenge selection event
     challengeSelect.addEventListener("change", function() {
@@ -1008,12 +1258,24 @@
             });
 
 
-            // Load first challenge
+            // Restore the previous challenge only when returning from Street View.
             if (challenges.length > 0) {
+                const state = takeStreetViewReturn();
+                const restoredIndex = state
+                    ? challenges.findIndex(challenge =>
+                        String(challenge.id ?? challenge.route) === state.challenge)
+                    : -1;
+                const index = restoredIndex >= 0 ? restoredIndex : 0;
+                const restore = restoredIndex >= 0 ? state : null;
 
-                challengeSelect.value = "0";
+                challengeSelect.value = String(index);
+                const loaded = await loadChallenge(index, restore);
 
-                await loadChallenge(0);
+                if (loaded && restore && Number.isFinite(restore.scrollY)) {
+                    requestAnimationFrame(() => requestAnimationFrame(() => {
+                        window.scrollTo(0, Math.max(0, restore.scrollY));
+                    }));
+                }
             }
 
         } catch (error) {
@@ -1125,6 +1387,34 @@
             drawLine(inspectionKm, "#f59e0b", [], 2);
             drawLine(elevationProgressKm, "#16a34a", [5, 4], 2);
 
+            // A visible horizontal drag handle, even if both lines coincide.
+            const rawX = scales.x.getPixelForValue(inspectionKm);
+            if (Number.isFinite(rawX)) {
+                const x = Math.max(chartArea.left + 13,
+                    Math.min(rawX, chartArea.right - 13));
+                const y = Math.min(chartArea.top + 13, chartArea.bottom - 11);
+
+                ctx.setLineDash([]);
+                ctx.beginPath();
+                ctx.rect(x - 13, y - 10, 26, 20);
+                ctx.fillStyle = "#d97706";
+                ctx.fill();
+                ctx.strokeStyle = "#ffffff";
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(x - 8, y);
+                ctx.lineTo(x + 8, y);
+                ctx.moveTo(x - 4, y - 4);
+                ctx.lineTo(x - 8, y);
+                ctx.lineTo(x - 4, y + 4);
+                ctx.moveTo(x + 4, y - 4);
+                ctx.lineTo(x + 8, y);
+                ctx.lineTo(x + 4, y + 4);
+                ctx.stroke();
+            }
+
             ctx.restore();
         }
     };
@@ -1148,11 +1438,13 @@
         if (!profile.some(point => point.y !== null)) {
 
             container.style.display = "none";
+            chartDragHint.hidden = true;
 
             return;
         }
 
         container.style.display = "block";
+        chartDragHint.hidden = false;
 
         elevationChart = new Chart(
             document.getElementById("elevationChart"),
@@ -1229,7 +1521,8 @@
                     },
 
                     onClick(event, elements, chart) {
-                        if (slider.disabled) {
+                        if (slider.disabled || profileDrag?.moved ||
+                            performance.now() < suppressChartClickUntil) {
                             return;
                         }
 
@@ -1388,7 +1681,7 @@
                 poi, lat, lon, distanceKm
             );
 
-            streetViewLink.target = "_blank";
+            configureStreetViewLink(streetViewLink);
             streetViewLink.rel = "noopener noreferrer";
 
             streetViewLink.textContent = poi.street_view === true
@@ -1561,7 +1854,7 @@
         return url.href;
     }
 
-    function createRoutePointPopup(title, km, lat, lon) {
+    function createRoutePointPopup(title, km, lat, lon, streetViewUrl = null) {
 
         const container = document.createElement("div");
 
@@ -1589,11 +1882,11 @@
 
         const link = document.createElement("a");
 
-        link.href = createStreetViewUrl(
+        link.href = streetViewUrl ?? createStreetViewUrl(
             {}, lat, lon, km
         );
 
-        link.target = "_blank";
+        configureStreetViewLink(link);
         link.rel = "noopener noreferrer";
         link.textContent = "Kokeile Google Street View -näkymää";
 
