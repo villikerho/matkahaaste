@@ -29,5 +29,12 @@
         "name": "Haaste 5 Vuores",
         "route": "route_5.geojson",
         "travelled_km": 1
+    },
+    {
+        "id": "route_6",
+        "name": "Haaste 6 nordic kierros",
+        "route": "nordic_route.geojson",
+        "poi": "nordic_route_poi.json",
+        "travelled_km": 100
     }
 ]

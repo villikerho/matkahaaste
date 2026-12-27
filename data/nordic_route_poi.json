@@ -1,0 +1,510 @@
+[
+  {
+    "name": "Akaan Toijala",
+    "lat": 61.2104,
+    "lon": 23.7625,
+    "description": "Rautateiden risteyspaikka, josta matka jatkuu kohti Lounais-Suomea. Reitin kohta noin 42 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=61.210400%2C23.762500",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 41.5
+  },
+  {
+    "name": "Loimaa",
+    "lat": 60.851,
+    "lon": 23.055,
+    "description": "Peltomaisemaa ja varsinaissuomalaista maaseutua Loimijoen varrella. Reitin kohta noin 98 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=60.851000%2C23.055000",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 98.3
+  },
+  {
+    "name": "Turun linna",
+    "lat": 60.4357,
+    "lon": 22.2285,
+    "description": "Aurajoen suulla sijaitseva keskiaikainen linna kertoo Suomen pitkästä historiasta. Reitin kohta noin 166 km lähtöpisteestä.",
+    "url": "https://turunlinna.fi/",
+    "url_label": "Lisätietoa kohteesta",
+    "route_km": 165.9
+  },
+  {
+    "name": "Saaristomeri",
+    "lat": 60.187807,
+    "lon": 21.489716,
+    "distance_km": 220.0,
+    "route_km": 220.0,
+    "description": "Laivareitti mutkittelee Suomen saariston saarten ja luotojen välissä.",
+    "url": "https://www.google.com/maps/@?api=1&map_action=map&center=60.187807%2C21.489716&zoom=10&basemap=satellite",
+    "url_label": "Avaa ilmakuva",
+    "street_view": false
+  },
+  {
+    "name": "Långnäsin satama",
+    "lat": 60.117,
+    "lon": 20.2969,
+    "description": "Ahvenanmaan itäpuolen satama, josta kierros jatkuu saariston halki. Reitin kohta noin 292 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=60.117000%2C20.296900",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 292.2
+  },
+  {
+    "name": "Maarianhamina – museolaiva Pommern",
+    "lat": 60.0976,
+    "lon": 19.9272,
+    "description": "Purjelaiva ja merimuseo esittelevät Ahvenanmaan merenkulun historiaa. Reitin kohta noin 322 km lähtöpisteestä.",
+    "url": "https://www.pommern.ax/en/plan-your-visit/",
+    "url_label": "Lisätietoa kohteesta",
+    "route_km": 322.3
+  },
+  {
+    "name": "Ahvenanmeri",
+    "lat": 59.832819,
+    "lon": 19.523316,
+    "distance_km": 360.0,
+    "route_km": 360.0,
+    "description": "Merimatka Ahvenanmaalta Ruotsin saariston suuntaan.",
+    "url": "https://www.google.com/maps/@?api=1&map_action=map&center=59.832819%2C19.523316&zoom=8&basemap=satellite",
+    "url_label": "Avaa ilmakuva",
+    "street_view": false
+  },
+  {
+    "name": "Tukholma – Gamla stan",
+    "lat": 59.325,
+    "lon": 18.0716,
+    "description": "Tukholman vanhakaupunki, kapeita kujia ja kuninkaallinen linna. Reitin kohta noin 482 km lähtöpisteestä.",
+    "url": "https://visitsweden.com/where-to-go/middle-sweden/stockholm/stockholm-old-town/",
+    "url_label": "Lisätietoa kohteesta",
+    "route_km": 482.1
+  },
+  {
+    "name": "Norrköping – teollisuusmaisema",
+    "lat": 58.5908,
+    "lon": 16.1829,
+    "description": "Motala strömin varrelle rakentunut historiallinen tehdasympäristö. Reitin kohta noin 643 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=58.590800%2C16.182900",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 643.4
+  },
+  {
+    "name": "Gränna – Vätternin maisemat",
+    "lat": 58.0244,
+    "lon": 14.4686,
+    "description": "Vättern-järven rannalla sijaitseva pikkukaupunki tunnetaan polkagris-makeisista. Reitin kohta noin 768 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=58.024400%2C14.468600",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 768.1
+  },
+  {
+    "name": "Jönköping – Vättern",
+    "lat": 57.7825,
+    "lon": 14.1618,
+    "description": "Suuren Vättern-järven eteläpäässä rakennettu kaupunki. Reitin kohta noin 807 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=57.782500%2C14.161800",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 806.5
+  },
+  {
+    "name": "Malmö – Turning Torso",
+    "lat": 55.6133,
+    "lon": 12.9761,
+    "description": "Kierteinen pilvenpiirtäjä Västra Hamnenin kaupunginosassa. Reitin kohta noin 1 099 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=55.613300%2C12.976100",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 1099.1
+  },
+  {
+    "name": "Juutinrauman silta",
+    "lat": 55.568367,
+    "lon": 12.863191,
+    "description": "Ruotsin ja Tanskan yhdistävä näyttävä silta- ja tunneliyhteys. Reitin kohta noin 1 115 km lähtöpisteestä.",
+    "url": "https://www.oresundsbron.com/en/about-oresundsbron/about-us/facts-about-oresundsbron",
+    "url_label": "Lisätietoa kohteesta",
+    "route_km": 1114.8,
+    "distance_km": 1114.76
+  },
+  {
+    "name": "Kööpenhamina – Nyhavn",
+    "lat": 55.6801,
+    "lon": 12.5908,
+    "description": "Värikkäistä taloistaan ja vanhoista laivoistaan tunnettu satamakanava. Reitin kohta noin 1 139 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=55.680100%2C12.590800",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 1139.2
+  },
+  {
+    "name": "Ison-Beltin silta",
+    "lat": 55.342169,
+    "lon": 11.037255,
+    "description": "Silta ja Sprogøn saari yhdistävät Sjællandin ja Fynin. Reitin kohta noin 1 254 km lähtöpisteestä.",
+    "url": "https://www.visitdenmark.com/denmark/plan-your-trip/the-great-belt-bridge-gdk718689",
+    "url_label": "Lisätietoa kohteesta",
+    "route_km": 1254.3,
+    "distance_km": 1254.26
+  },
+  {
+    "name": "Odense – H.C. Andersen",
+    "lat": 55.3986,
+    "lon": 10.392,
+    "description": "Tanskalaisen satukirjailijan syntymäkaupunki ja hänelle omistettu museo. Reitin kohta noin 1 301 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=55.398600%2C10.392000",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 1301.2
+  },
+  {
+    "name": "Pikku-Beltin silta",
+    "lat": 55.520269,
+    "lon": 9.741363,
+    "description": "Fynin saaren ja Jyllannin välisen salmen ylittävä yhteys. Reitin kohta noin 1 348 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/@?api=1&map_action=map&center=55.520269%2C9.741363&zoom=13&basemap=satellite",
+    "url_label": "Avaa ilmakuva",
+    "route_km": 1347.7,
+    "distance_km": 1347.732
+  },
+  {
+    "name": "Aarhus – Den Gamle By",
+    "lat": 56.1594,
+    "lon": 10.1918,
+    "description": "Ulkoilmamuseossa voi tutustua eri aikakausien tanskalaisiin kaupunkimiljöisiin. Reitin kohta noin 1 444 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=56.159400%2C10.191800",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 1444.4
+  },
+  {
+    "name": "Aalborg – Limvuono",
+    "lat": 57.05,
+    "lon": 9.9213,
+    "description": "Jyllannin pohjoisosan vesiväylä ja satamakaupungin maisemat. Reitin kohta noin 1 567 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=57.050000%2C9.921300",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 1566.6
+  },
+  {
+    "name": "Hirtshalsin majakka",
+    "lat": 57.5859,
+    "lon": 9.9396,
+    "description": "Majakalta avautuu näkymä Skagerrakin merelle ja Jyllannin länsirannikolle. Reitin kohta noin 1 631 km lähtöpisteestä.",
+    "url": "https://www.visitdenmark.com/denmark/plan-your-trip/hirtshals-fyr-lighthouse-gdk594892",
+    "url_label": "Lisätietoa kohteesta",
+    "route_km": 1631.2
+  },
+  {
+    "name": "Skagerrak",
+    "lat": 57.839674,
+    "lon": 8.990826,
+    "distance_km": 1700.0,
+    "route_km": 1700.0,
+    "description": "Tanskan ja Norjan välinen avomeren osuus, jolla etenet virtuaalisesti lautan kyydissä.",
+    "url": "https://www.google.com/maps/@?api=1&map_action=map&center=57.839674%2C8.990826&zoom=8&basemap=satellite",
+    "url_label": "Avaa ilmakuva",
+    "street_view": false
+  },
+  {
+    "name": "Kristiansand – Posebyen",
+    "lat": 58.1485,
+    "lon": 8.0005,
+    "description": "Vanha puutalokaupunginosa eteläisen Norjan rannikolla. Reitin kohta noin 1 772 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=58.148500%2C8.000500",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 1771.5
+  },
+  {
+    "name": "Mandal",
+    "lat": 58.0275,
+    "lon": 7.4525,
+    "description": "Etelärannikon pieni puutalokaupunki ja joen suisto. Reitin kohta noin 1 810 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=58.027500%2C7.452500",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 1809.5
+  },
+  {
+    "name": "Flekkefjord",
+    "lat": 58.2948,
+    "lon": 6.6618,
+    "description": "Vuonon ympärille rakentunut etelän rannikkokaupunki. Reitin kohta noin 1 872 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=58.294800%2C6.661800",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 1872.5
+  },
+  {
+    "name": "Stavanger – vanhakaupunki",
+    "lat": 58.9715,
+    "lon": 5.7253,
+    "description": "Gamle Stavanger tunnetaan valkoisista puutaloistaan. Reitin kohta noin 1 999 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=58.971500%2C5.725300",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 1999.1
+  },
+  {
+    "name": "Bergen – Bryggen",
+    "lat": 60.3975,
+    "lon": 5.3241,
+    "description": "Historiallinen hansakauppiaiden satamakortteli vuorten ympäröimässä Bergenissä. Reitin kohta noin 2 207 km lähtöpisteestä.",
+    "url": "https://whc.unesco.org/en/list/59",
+    "url_label": "Lisätietoa kohteesta",
+    "route_km": 2207.5
+  },
+  {
+    "name": "Sognefjord – lauttaylitys",
+    "lat": 61.081004,
+    "lon": 5.496766,
+    "distance_km": 2316.0,
+    "route_km": 2316.0,
+    "description": "Oppedalin ja Lavikin välinen lauttareitti ylittää leveän Sognefjordin.",
+    "url": "https://www.google.com/maps/@?api=1&map_action=map&center=61.081004%2C5.496766&zoom=11&basemap=satellite",
+    "url_label": "Avaa ilmakuva",
+    "street_view": false
+  },
+  {
+    "name": "Førde",
+    "lat": 61.451,
+    "lon": 5.857,
+    "description": "Vuonon ja vuorten ympäröimä alue Länsi-Norjassa. Reitin kohta noin 2 378 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=61.451000%2C5.857000",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 2377.9
+  },
+  {
+    "name": "Stryn",
+    "lat": 61.9042,
+    "lon": 6.7201,
+    "description": "Nordfjordin lähistön vuoristo- ja jokimaisemia. Reitin kohta noin 2 497 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=61.904200%2C6.720100",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 2497.1
+  },
+  {
+    "name": "Oppstrynsvatnet",
+    "lat": 61.906,
+    "lon": 7.035,
+    "description": "Vuorijärvi Strynin ja Strynefjelletin ylängön välisellä reittiosuudella. Reitin kohta noin 2 517 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=61.906000%2C7.035000",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 2516.8
+  },
+  {
+    "name": "Grotli – Strynefjellet",
+    "lat": 62.013,
+    "lon": 7.628,
+    "description": "Tunturimaisemat Norjan länsiosan ja sisämaan välisellä vuoristoreitillä. Reitin kohta noin 2 561 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=62.013000%2C7.628000",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 2561.1
+  },
+  {
+    "name": "Lom – sauvakirkko",
+    "lat": 61.837,
+    "lon": 8.568,
+    "description": "Historiallinen puukirkko korkeiden vuorten ja laaksojen ympäröimässä Lomissa. Reitin kohta noin 2 620 km lähtöpisteestä.",
+    "url": "https://www.lomstavechurch.no/en/home",
+    "url_label": "Lisätietoa kohteesta",
+    "route_km": 2620.4
+  },
+  {
+    "name": "Dombås",
+    "lat": 62.0682,
+    "lon": 9.1265,
+    "description": "Gudbrandsdalenin pohjoispää, josta matka jatkuu Dovrefjellin ylängölle. Reitin kohta noin 2 726 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=62.068200%2C9.126500",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 2725.8
+  },
+  {
+    "name": "Dovrefjell",
+    "lat": 62.245,
+    "lon": 9.6,
+    "description": "Avara tunturiylänkö Norjan keskiosissa. Reitin kohta noin 2 764 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=62.245000%2C9.600000",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 2763.7
+  },
+  {
+    "name": "Oppdal",
+    "lat": 62.594,
+    "lon": 9.69,
+    "description": "Vuorten ympäröimä kaupunki Dovrefjellin ja Trøndelagin välissä. Reitin kohta noin 2 805 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=62.594000%2C9.690000",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 2805.1
+  },
+  {
+    "name": "Trondheim – Nidarosin tuomiokirkko",
+    "lat": 63.4269,
+    "lon": 10.3969,
+    "description": "Norjan historiallinen katedraali Nidelvan läheisyydessä. Reitin kohta noin 2 921 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=63.426900%2C10.396900",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 2921.1
+  },
+  {
+    "name": "Steinkjer",
+    "lat": 64.014,
+    "lon": 11.495,
+    "description": "Trondheimsfjordin pohjoispään kaupunki. Reitin kohta noin 3 037 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=64.014000%2C11.495000",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 3036.7
+  },
+  {
+    "name": "Mosjøen – Sjøgata",
+    "lat": 65.837,
+    "lon": 13.188,
+    "description": "Vanhaa puutaloarkkitehtuuria Vefsna-joen rannalla. Reitin kohta noin 3 301 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=65.837000%2C13.188000",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 3301.5
+  },
+  {
+    "name": "Mo i Rana – Havmannen",
+    "lat": 66.3106,
+    "lon": 14.1324,
+    "description": "Ranfjordin vedessä seisova veistos napapiirin eteläpuolella. Reitin kohta noin 3 386 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=66.310600%2C14.132400",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 3386.3
+  },
+  {
+    "name": "Napapiiri – Saltfjellet",
+    "lat": 66.552421,
+    "lon": 15.322465,
+    "description": "E6-tie ylittää napapiirin Saltfjelletin tunturiylängöllä. Reitin kohta noin 3 468 km lähtöpisteestä.",
+    "url": "https://www.visitnorway.com/listings/the-arctic-circle-in-norway-the-magical-frontier/218480/",
+    "url_label": "Lisätietoa kohteesta",
+    "route_km": 3467.7
+  },
+  {
+    "name": "Fauske",
+    "lat": 67.26,
+    "lon": 15.392,
+    "description": "Saltenin vuono- ja vuoristomaisemia. Reitin kohta noin 3 563 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=67.260000%2C15.392000",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 3563.1
+  },
+  {
+    "name": "Tysfjord – lauttaylitys",
+    "lat": 68.179125,
+    "lon": 16.030569,
+    "distance_km": 3718.0,
+    "route_km": 3718.0,
+    "description": "Pohjois-Norjan E6-tien reitti kulkee vuonon yli Bognesin ja Skarbergetin välillä.",
+    "url": "https://www.google.com/maps/@?api=1&map_action=map&center=68.179125%2C16.030569&zoom=11&basemap=satellite",
+    "url_label": "Avaa ilmakuva",
+    "street_view": false
+  },
+  {
+    "name": "Skarberget – Tysfjord",
+    "lat": 68.21,
+    "lon": 16.06,
+    "description": "Lauttayhteyden pohjoinen pää ja vuoristoinen maisema Tysfjordin ympärillä. Reitin kohta noin 3 723 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=68.210000%2C16.060000",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 3723.1
+  },
+  {
+    "name": "Narvik – Ofotfjord",
+    "lat": 68.438,
+    "lon": 17.427,
+    "description": "Vuonokaupunki on tärkeä rautamalmin satama ja Ruotsista tulevan Malmbanan-radan päätealue. Reitin kohta noin 3 810 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=68.438000%2C17.427000",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 3810.4
+  },
+  {
+    "name": "Bjørnfjell – tunturiraja",
+    "lat": 68.43,
+    "lon": 18.1,
+    "description": "Norjan ja Ruotsin rajaseudun tunturimaisemat. Reitin kohta noin 3 851 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=68.430000%2C18.100000",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 3851.2
+  },
+  {
+    "name": "Abisko – kansallispuisto",
+    "lat": 68.3575,
+    "lon": 18.7837,
+    "description": "Torneträskin rannalla sijaitseva tunturi- ja jokilaaksojen kansallispuisto. Reitin kohta noin 3 887 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=68.357500%2C18.783700",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 3887.4
+  },
+  {
+    "name": "Torneträsk",
+    "lat": 68.204,
+    "lon": 19.72,
+    "description": "Pohjois-Ruotsin suuri tunturijärvi. Reitin kohta noin 3 933 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=68.204000%2C19.720000",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 3933.3
+  },
+  {
+    "name": "Kiiruna",
+    "lat": 67.8491,
+    "lon": 20.3075,
+    "description": "Ruotsin kaivoskaupunki, jonka yhdyskuntarakennetta on siirretty kaivostoiminnan vuoksi. Reitin kohta noin 3 987 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=67.849100%2C20.307500",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 3986.5
+  },
+  {
+    "name": "Jukkasjärvi – ICEHOTEL",
+    "lat": 67.849,
+    "lon": 20.5964,
+    "description": "Jää- ja lumirakennuksistaan tunnettu kohde Tornionjoen rannalla, hieman reitin ulkopuolella. Reitin kohta noin 3 997 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=67.849000%2C20.596400",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 3996.7
+  },
+  {
+    "name": "Överkalix",
+    "lat": 66.327,
+    "lon": 22.841,
+    "description": "Kalixjoen laakson maisemia Pohjois-Ruotsissa. Reitin kohta noin 4 221 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=66.327000%2C22.841000",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 4221.1
+  },
+  {
+    "name": "Haaparanta–Tornio",
+    "lat": 65.8426,
+    "lon": 24.134,
+    "description": "Ruotsin ja Suomen rajakaupungit Tornionjoen suulla. Reitin kohta noin 4 338 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=65.842600%2C24.134000",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 4338.3
+  },
+  {
+    "name": "Kemi",
+    "lat": 65.736,
+    "lon": 24.566,
+    "description": "Perämeren satamakaupunki Kemijoen suun läheisyydessä. Reitin kohta noin 4 366 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=65.736000%2C24.566000",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 4366.1
+  },
+  {
+    "name": "Oulu – Toripolliisi",
+    "lat": 65.014,
+    "lon": 25.4656,
+    "description": "Oulun kauppatorin tunnettu patsas ja merellinen kaupunkimaisema. Reitin kohta noin 4 470 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=65.014000%2C25.465600",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 4469.8
+  },
+  {
+    "name": "Jyväskylä – Jyväsjärvi",
+    "lat": 62.2403,
+    "lon": 25.747,
+    "description": "Jyväskylän järvimaisema ja Alvar Aallon arkkitehtuurin kaupunki. Reitin kohta noin 4 811 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=62.240300%2C25.747000",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 4810.7
+  },
+  {
+    "name": "Jämsä",
+    "lat": 61.8643,
+    "lon": 25.188,
+    "description": "Päijänteen länsipuolen jokilaakso ja portti kohti Pirkanmaata. Reitin kohta noin 4 866 km lähtöpisteestä.",
+    "url": "https://www.google.com/maps/search/?api=1&query=61.864300%2C25.188000",
+    "url_label": "Avaa kohde kartalla",
+    "route_km": 4866.3
+  }
+]

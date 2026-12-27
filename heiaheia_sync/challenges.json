@@ -6,6 +6,13 @@
             "enabled": true,
             "url": "https://app.heiaheia.com/Team_Villikerho_Sport_Club",
             "team": "Team Villikerho Sport Club"
+        },
+        {
+            "id": "route_6",
+            "name": "Liikuntahaaste 6",
+            "enabled": true,
+            "url": "https://app.heiaheia.com/Team_Villikerho_Sport_Club",
+            "team": "Team Villikerho Sport Club"
         }
     ]
 }
