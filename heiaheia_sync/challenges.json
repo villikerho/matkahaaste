@@ -3,6 +3,7 @@
         {
             "id": "route_1",
             "name": "Liikuntahaaste 1",
+            "heiaheia_id": 47120,
             "enabled": true,
             "url": "https://app.heiaheia.com/Team_Villikerho_Sport_Club",
             "team": "Team Villikerho Sport Club"
@@ -10,6 +11,7 @@
         {
             "id": "route_6",
             "name": "Liikuntahaaste 6",
+            "heiaheia_id": 47099,
             "enabled": true,
             "url": "https://app.heiaheia.com/Team_Villikerho_Sport_Club",
             "team": "Team Villikerho Sport Club"
@@ -17,6 +19,7 @@
         {
             "id": "route_7",
             "name": "Liikuntahaaste 7",
+            "heiaheia_id": 47099,
             "enabled": true,
             "url": "https://app.heiaheia.com/Team_Villikerho_Sport_Club",
             "team": "Team Villikerho Sport Club"

@@ -179,10 +179,17 @@ def main():
                         timeout=60000
                     )
 
+                    #distance_km = read_distance(
+                    #    page,
+                    #    challenge["team"],
+                    #    args.debug
+                    #)
+                    
                     distance_km = read_distance(
                         page,
-                        challenge["team"],
-                        args.debug
+                        team_name=challenge["team"],
+                        heiaheia_id=challenge["heiaheia_id"],
+                        debug=args.debug
                     )
 
                     update_firebase(

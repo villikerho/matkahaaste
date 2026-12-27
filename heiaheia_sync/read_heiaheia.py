@@ -10,31 +10,67 @@ from playwright.sync_api import sync_playwright
 PROFILE_DIR = Path(__file__).resolve().parent / "heiaheia_profile"
 DEFAULT_TEAM = "Team Villikerho Sport Club"
 
+def read_distance(page, team_name, heiaheia_id, debug=False):
 
-def read_distance(page, team_name, debug=False):
+    if type(heiaheia_id) is not int or heiaheia_id <= 0:
+        raise ValueError(
+            f"Invalid HeiaHeia ID: {heiaheia_id!r}"
+        )
 
-    # Find the meter belonging to the specified team.
-    meter = page.locator("div.r_-meter__content").filter(
+    challenge = page.locator(
+        f"div.r_-meter-box-target-{heiaheia_id}"
+    )
+    
+    challenge = page.locator(
+        f"div.r_-meter-box-target-{heiaheia_id}"
+    )
+
+    challenge.wait_for(
+        state="attached",
+        timeout=30000
+    )
+
+    challenge_name = challenge.locator(
+        "div.r_-meter__title"
+    ).text_content().strip()
+
+    meter = challenge.locator(
+        "div.r_-meter__content"
+    ).filter(
         has=page.locator(
             "div.r_-meter__company-name"
         ).get_by_text(team_name, exact=True)
     )
 
-    # Find the distance element inside the meter.
-    distance = meter.locator("div.r_-meter__value")
+    distance = meter.locator(
+        "div.r_-meter__value"
+    )
 
     distance.wait_for(
-        state="visible",
+        state="attached",
         timeout=30000
     )
 
-    text = distance.inner_text().strip()
+    text = distance.text_content().strip()
 
     if debug:
-        print(f"Team: {team_name}", file=sys.stderr)
-        print(f"Raw value: {repr(text)}", file=sys.stderr)
+        print(
+            f"HeiaHeia ID: {heiaheia_id}",
+            file=sys.stderr
+        )
+        print(
+            f"Challenge: {challenge_name}",
+            file=sys.stderr
+        )
+        print(
+            f"Team: {team_name}",
+            file=sys.stderr
+        )
+        print(
+            f"Raw value: {repr(text)}",
+            file=sys.stderr
+        )
 
-    # Parse the distance value.
     match = re.fullmatch(
         r"(\d[\d\s.,]*)\s*km",
         text
@@ -45,12 +81,12 @@ def read_distance(page, team_name, debug=False):
             f"Invalid distance value: {text}"
         )
 
-    value = re.sub(r"\s+", "", match.group(1))
-    value = value.replace(",", ".")
+    value = re.sub(
+        r"\s+", "", match.group(1)
+    ).replace(",", ".")
 
-    distance_km = float(value)
+    return float(value)
 
-    return distance_km
 
 def main():
 
@@ -62,6 +98,13 @@ def main():
         "--url",
         required=True,
         help="HeiaHeia challenge URL"
+    )
+
+    parser.add_argument(
+        "--heiaheia-id",
+        type=int,
+        required=True,
+        help="HeiaHeia challenge ID"
     )
 
     parser.add_argument(
@@ -124,10 +167,17 @@ def main():
                         "and press Enter..."
                     )
 
+                #distance_km = read_distance(
+                #    page,
+                #    args.team,
+                #    args.debug
+                #)
+
                 distance_km = read_distance(
                     page,
-                    args.team,
-                    args.debug
+                    team_name=args.team,
+                    heiaheia_id=args.heiaheia_id,
+                    debug=args.debug
                 )
 
                 print(distance_km)
