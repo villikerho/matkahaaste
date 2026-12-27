@@ -1,0 +1,11 @@
+{
+    "challenges": [
+        {
+            "id": "route_1",
+            "name": "Liikuntahaaste 1",
+            "enabled": true,
+            "url": "https://app.heiaheia.com/Team_Villikerho_Sport_Club",
+            "team": "Team Villikerho Sport Club"
+        }
+    ]
+}
