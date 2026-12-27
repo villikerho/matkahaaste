@@ -1,0 +1,86 @@
+[
+    {
+        "name": "Jaskan 1. yö",
+        "description": "Jaskan 1. yö",
+        "lat": 63.4433450420365,
+        "lon": 23.514889268367664,
+        "type": "history"
+    },
+    {
+        "name": "Jaskan 2. yö",
+        "description": "Jaskan 2. yö",
+        "lat": 65.675310,
+        "lon": 24.648148,
+        "type": "history"
+    },
+    {
+        "name": "Jaskan 3. yö",
+        "description": "Jaskan 3. yö",
+        "lat": 67.708869,
+        "lon": 24.085713,
+        "type": "history"
+    },
+    {
+        "name": "Jaskan 4. yö",
+        "description": "Jaskan 4. yö",
+        "lat": 67.966860,
+        "lon": 26.810787,
+        "type": "history"
+    },
+    {
+        "name": "Jaskan 5. yö",
+        "description": "Jaskan 5. yö",
+        "lat": 69.382518,
+        "lon": 24.087389,
+        "type": "history"
+    },
+    {
+        "name": "Jaskan päiväunet",
+        "description": "Jaskan päiväunet",
+        "lat": 69.382518,
+        "lon": 24.087389,
+        "type": "history"
+    },
+    {
+        "name": "Jaskan 6. yö",
+        "description": "Jaskan 6. yö",
+        "lat": 69.966862,
+        "lon": 23.254095,
+        "type": "history"
+    },
+    {
+        "name": "Jaskan 7. yö",
+        "description": "Jaskan 7. yö",
+        "lat": 69.602457,
+        "lon": 20.536085,
+        "type": "history"
+    },
+    {
+        "name": "Leima ennen maalia",
+        "description": "Leima ennen maalia",
+        "lat": 69.447963,
+        "lon": 23.670517,
+        "type": "history"
+    },
+    {
+        "name": "Kontrollipiste 1",
+        "description": "Kontrollipiste 1",
+        "lat": 62.61685423779855,
+        "lon": 22.398325469693887,
+        "type": "history"
+    },
+    {
+        "name": "Kontrollipiste 2",
+        "description": "Kontrollipiste 2",
+        "lat": 68.06786308054404,
+        "lon": 24.049565719863526,
+        "type": "history"
+    },
+    {
+        "name": "Kontrollipiste 3",
+        "description": "Kontrollipiste 3",
+        "lat": 67.96320034054311,
+        "lon": 26.799486800608804,
+        "type": "history"
+    }
+]

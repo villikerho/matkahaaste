@@ -36,5 +36,12 @@
         "route": "nordic_route.geojson",
         "poi": "nordic_route_poi.json",
         "travelled_km": 100
+    },
+    {
+        "id": "route_7",
+        "name": "Haaste 7 Jaskan Ruska",
+        "route": "Jaskan_ruska.geojson",
+        "poi": "route_7_poi.json",
+        "travelled_km": 0
     }
 ]
