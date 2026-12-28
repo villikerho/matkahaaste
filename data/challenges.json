@@ -4,44 +4,74 @@
         "name": "Haaste 1 Tampere - Oulu",
         "route": "route_1.geojson",
         "poi": "route_1_poi.json",
-        "travelled_km": 100
+        "travelled_km": 100,
+        "show_on_map": false,
+        "route_color": "#93a9d8",
+        "progress_color": "#345ab0"
     },
     {
         "id": "route_2",
         "name": "Haaste 2 Saksa - Italia 1",
         "route": "route_2.geojson",
-        "travelled_km": 45
+        "travelled_km": 45,
+        "show_on_map": false,
+        "route_color": "#c1a0d8",
+        "progress_color": "#7c3ca5"
     },
     {
         "id": "route_3",
         "name": "Haaste 3 Saksa - Italia 2",
         "route": "route_3.geojson",
-        "travelled_km": 150
+        "travelled_km": 150,
+        "show_on_map": false,
+        "route_color": "#e8b38a",
+        "progress_color": "#b45309"
     },
     {
         "id": "route_4",
         "name": "Haaste 4 Wanha Witonen",
         "route": "route_4.geojson",
-        "travelled_km": 10
+        "travelled_km": 10,
+        "show_on_map": false,
+        "route_color": "#80c7c7",
+        "progress_color": "#0e7490"
     },
     {
         "id": "route_5",
         "name": "Haaste 5 Vuores",
         "route": "route_5.geojson",
-        "travelled_km": 1
+        "travelled_km": 1,
+        "show_on_map": false,
+        "route_color": "#e0a1af",
+        "progress_color": "#be185d"
     },
     {
         "id": "route_6",
         "name": "Haaste 6 nordic kierros",
         "route": "nordic_route.geojson",
         "poi": "nordic_route_poi.json",
-        "travelled_km": 100
+        "travelled_km": 100,
+        "show_on_map": false,
+        "route_color": "#a9b5c5",
+        "progress_color": "#475569"
     },
     {
         "id": "route_7",
         "name": "Haaste 7 Jaskan Ruska",
         "route": "Jaskan_ruska.geojson",
         "poi": "route_7_poi.json",
-        "travelled_km": 0
+        "travelled_km": 0,
+        "show_on_map": true,
+        "route_color": "#c5b88a",
+        "progress_color": "#85701b"
+    },
+    {
+        "id": "route_8",
+        "name": "Haaste 8 Ruska uinti",
+        "route": "ruska_uinti.geojson",
+        "travelled_km": 0,
+        "show_on_map": true,
+        "route_color": "#a5c5e1",
+        "progress_color": "#0369a1"
     }
 ]

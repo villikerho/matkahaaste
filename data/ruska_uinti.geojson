@@ -1,0 +1,22 @@
+{
+  "type": "Feature",
+  "properties": {
+    "name": "Uusi reitti 28.12.2026",
+    "has_elevation": true
+  },
+  "geometry": {
+    "type": "LineString",
+    "coordinates": [
+      [
+        19.813864008060676,
+        69.66360006225048,
+        8.75
+      ],
+      [
+        19.651231442056087,
+        69.66908672485636,
+        5.125
+      ]
+    ]
+  }
+}

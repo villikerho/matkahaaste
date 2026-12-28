@@ -180,6 +180,66 @@
             max-width: 90%;
             min-width: 200px;
         }
+        #backgroundRouteControls:not([hidden]) {
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        #backgroundRouteControls label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        #showOtherChallenges {
+            width: 18px;
+            height: 18px;
+            accent-color: #16834a;
+        }
+
+        #challengeLoadStatus:not([hidden]) {
+            color: #64748b;
+            font-size: 13px;
+            margin-top: 7px;
+        }
+
+        #backgroundRouteLegend:not([hidden]) {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 0 12px 10px;
+        }
+
+        .background-route-entry {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            background: white;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            padding: 7px 10px;
+            min-height: 36px;
+            color: #203b50;
+            font: inherit;
+            font-size: 12px;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .background-route-entry:focus-visible {
+            outline: 2px solid #2563eb;
+            outline-offset: 2px;
+        }
+
+        .background-route-swatch {
+            width: 22px;
+            height: 5px;
+            border-radius: 3px;
+            flex: 0 0 22px;
+        }
+
         #elevationContainer {
             position: relative;
             box-sizing: border-box;
@@ -295,6 +355,14 @@
 
     <select id="challengeSelect"></select>
 
+    <div id="backgroundRouteControls" hidden>
+        <label>
+            <input id="showOtherChallenges" type="checkbox" checked>
+            Näytä muut haasteet kartalla
+        </label>
+    </div>
+    <div id="challengeLoadStatus" role="status" hidden></div>
+
 </div>
 
 <div id="statistics">
@@ -334,6 +402,8 @@
     <span class="legend-item"><span class="legend-dot" style="background:#f59e0b"></span>Tutkimuspiste</span>
     <span class="legend-item"><span class="legend-dot" style="background:#2563eb"></span>Kiinnostava kohde</span>
 </div>
+
+<div id="backgroundRouteLegend" hidden aria-label="Muut haasteet"></div>
 
 <div id="elevationContainer" style="display:none">
     <canvas id="elevationChart" aria-label="Reitin korkeusprofiili" role="img"></canvas>
@@ -400,12 +470,20 @@
 
     const db = getDatabase(firebaseApp);
 
-    const APP_VERSION = "V1.6";
+    const APP_VERSION = "V1.7";
 
     document.getElementById("appVersion").textContent = APP_VERSION;
 
     // Initialize map
     const map = L.map("map").setView([62, 25], 6);
+
+    // Background routes and their markers stay underneath every active route layer.
+    map.createPane("backgroundRoutePane");
+    map.getPane("backgroundRoutePane").style.zIndex = 380;
+    map.getPane("backgroundRoutePane").style.pointerEvents = "none";
+
+    map.createPane("backgroundPositionPane");
+    map.getPane("backgroundPositionPane").style.zIndex = 390;
 
     map.createPane("poiPane");
 
@@ -447,7 +525,24 @@
     let totalKm = 0;
     let positionMarker = null;
     let challenges = [];
+    // loadId identifies the committed active route, not a pending fetch.
     let loadId = 0;
+    let challengeRequestId = 0;
+
+    // Share route downloads and last-known distances between background/active views.
+    const routeCache = new Map();
+    const progressCache = new Map();
+    const backgroundRoutes = new Map();
+    const backgroundPalette = [
+        ["#93a9d8", "#345ab0"],
+        ["#c1a0d8", "#7c3ca5"],
+        ["#e8b38a", "#b45309"],
+        ["#80c7c7", "#0e7490"],
+        ["#e0a1af", "#be185d"],
+        ["#a9b5c5", "#475569"],
+        ["#c5b88a", "#85701b"],
+        ["#a5c5e1", "#0369a1"]
+    ];
 
     let elevationChart = null;
     let elevationProfile = [];
@@ -483,6 +578,8 @@
     }).addTo(map);
 
 
+    const backgroundRouteLayer = L.layerGroup().addTo(map);
+
     const markerLayer = L.layerGroup().addTo(map);
 
     const poiLayer = L.layerGroup().addTo(map);
@@ -490,6 +587,11 @@
     // UI elements
     const challengeSelect =
         document.getElementById("challengeSelect");
+
+    const showOtherChallenges = document.getElementById("showOtherChallenges");
+    const backgroundRouteControls = document.getElementById("backgroundRouteControls");
+    const backgroundRouteLegend = document.getElementById("backgroundRouteLegend");
+    const challengeLoadStatus = document.getElementById("challengeLoadStatus");
 
     const slider =
         document.getElementById("distanceSlider");
@@ -533,6 +635,228 @@
         }
 
         return await response.json();
+    }
+
+    // Each route is downloaded and measured once per page visit.
+    function loadRouteData(challenge) {
+        const filename = challenge.route;
+        if (!routeCache.has(filename)) {
+            const promise = loadJson("./data/" + filename).then(newRoute => {
+                if (newRoute.geometry?.type !== "LineString") {
+                    throw new Error("Route must be a LineString");
+                }
+                const newTotalKm = turf.length(newRoute, options);
+                if (!Number.isFinite(newTotalKm) || newTotalKm <= 0) {
+                    throw new Error("Invalid route length");
+                }
+                return { route: newRoute, totalKm: newTotalKm };
+            });
+            routeCache.set(filename, promise);
+            // Do not permanently cache a failed fetch.
+            promise.catch(() => {
+                if (routeCache.get(filename) === promise) {
+                    routeCache.delete(filename);
+                }
+            });
+        }
+        return routeCache.get(filename);
+    }
+
+    function fallbackDistance(challenge) {
+        const km = Number(challenge.travelled_km ?? 0);
+        return Number.isFinite(km) && km >= 0 ? km : 0;
+    }
+
+    function getBackgroundColors(challenge, index) {
+        const defaults = backgroundPalette[index % backgroundPalette.length];
+        // Configurable colors use an ordinary six-digit HTML hex color.
+        const color = (value, fallback) =>
+            typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value)
+                ? value : fallback;
+        return {
+            route: color(challenge.route_color, defaults[0]),
+            progress: color(challenge.progress_color, defaults[1])
+        };
+    }
+
+    function removeBackgroundRoute(index) {
+        const entry = backgroundRoutes.get(index);
+        if (!entry) return;
+
+        // Invalidate pending loads/callbacks before removing the layers.
+        backgroundRoutes.delete(index);
+        if (entry.unsubscribe) entry.unsubscribe();
+        backgroundRouteLayer.removeLayer(entry.group);
+    }
+
+    function renderBackgroundLegend() {
+        backgroundRouteLegend.replaceChildren();
+
+        // Use the challenges.json order even if downloads complete out of order.
+        for (const [index, challenge] of challenges.entries()) {
+            const entry = backgroundRoutes.get(index);
+            if (!entry) continue;
+
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "background-route-entry";
+            const swatch = document.createElement("span");
+            swatch.className = "background-route-swatch";
+            swatch.style.backgroundColor = entry.colors.progress;
+            button.appendChild(swatch);
+
+            const label = document.createElement("span");
+            label.textContent = challenge.name +
+                (entry.error ? " – lataus epäonnistui" :
+                    !entry.data ? " – ladataan…" :
+                    " · " + entry.km.toFixed(1) + " km");
+            button.appendChild(label);
+            button.title = "Valitse " + challenge.name;
+            button.addEventListener("click", () => selectChallenge(index));
+            backgroundRouteLegend.appendChild(button);
+        }
+
+        backgroundRouteLegend.hidden = backgroundRoutes.size === 0;
+    }
+
+    function updateBackgroundProgress(entry, km) {
+        if (backgroundRoutes.get(entry.index) !== entry || !entry.data) return;
+
+        const { route: backgroundRoute, totalKm: length } = entry.data;
+        km = Math.max(0, Math.min(km, length));
+
+        // Reconnecting with the same value does not need to rebuild the line.
+        if (entry.km === km && entry.positionMarker) return;
+        entry.km = km;
+        entry.travelledLayer.clearLayers();
+
+        if (km > 0) {
+            entry.travelledLayer.addData(
+                km >= length ? backgroundRoute :
+                    turf.lineSliceAlong(backgroundRoute, 0, km, options)
+            );
+        }
+
+        const [lon, lat] = turf.along(backgroundRoute, km, options)
+            .geometry.coordinates;
+
+        if (!entry.positionMarker) {
+            entry.positionMarker = L.circleMarker([lat, lon], {
+                pane: "backgroundPositionPane",
+                radius: 7,
+                color: "white",
+                weight: 2,
+                fillColor: entry.colors.progress,
+                fillOpacity: 0.95
+            }).addTo(entry.group);
+            entry.positionMarker.on("click", () => selectChallenge(entry.index));
+        } else {
+            entry.positionMarker.setLatLng([lat, lon]);
+        }
+
+        const tooltip = document.createElement("span");
+        tooltip.textContent = entry.challenge.name + " · " +
+            km.toFixed(1) + " / " + length.toFixed(1) + " km";
+        entry.positionMarker.bindTooltip(tooltip);
+        renderBackgroundLegend();
+    }
+
+    async function addBackgroundRoute(index) {
+        const challenge = challenges[index];
+        const entry = {
+            index,
+            challenge,
+            colors: getBackgroundColors(challenge, index),
+            group: L.layerGroup(),
+            data: null,
+            km: null,
+            positionMarker: null,
+            unsubscribe: null,
+            error: false
+        };
+        backgroundRoutes.set(index, entry);
+        entry.group.addTo(backgroundRouteLayer);
+
+        try {
+            const data = await loadRouteData(challenge);
+
+            // The visitor may have switched routes or hidden these layers.
+            if (backgroundRoutes.get(index) !== entry) return;
+            entry.data = data;
+
+            L.geoJSON(data.route, {
+                pane: "backgroundRoutePane",
+                interactive: false,
+                style: { color: entry.colors.route, weight: 3, opacity: 0.7 }
+            }).addTo(entry.group);
+
+            entry.travelledLayer = L.geoJSON(null, {
+                pane: "backgroundRoutePane",
+                interactive: false,
+                style: { color: entry.colors.progress, weight: 4, opacity: 0.9 }
+            }).addTo(entry.group);
+
+            updateBackgroundProgress(entry,
+                progressCache.get(index) ?? fallbackDistance(challenge));
+
+            if (challenge.id) {
+                entry.unsubscribe = onValue(
+                    ref(db, `challenges/${challenge.id}/travelled_km`),
+                    snapshot => {
+                        if (backgroundRoutes.get(index) !== entry) return;
+                        const value = snapshot.val();
+                        const km = Number.isFinite(value) && value >= 0
+                            ? value : fallbackDistance(challenge);
+                        progressCache.set(index, km);
+                        updateBackgroundProgress(entry, km);
+                    },
+                    error => {
+                        // Keep the most recent known progress or local fallback.
+                        if (backgroundRoutes.get(index) !== entry) return;
+                        console.warn("Background Firebase progress error:",
+                            challenge.id, error);
+                    }
+                );
+            }
+        } catch (error) {
+            if (backgroundRoutes.get(index) !== entry) return;
+            entry.group.clearLayers();
+            entry.error = true;
+            console.warn("Background route load failed:", challenge.id, error);
+            renderBackgroundLegend();
+        }
+    }
+
+    function syncBackgroundRoutes() {
+        const wanted = new Set();
+
+        // Never duplicate the active route or load backgrounds before the first
+        // active route is ready. Turning the checkbox off also stops listeners.
+        if (showOtherChallenges.checked && loadedChallengeIndex >= 0) {
+            challenges.forEach((challenge, index) => {
+                if (index !== loadedChallengeIndex &&
+                    challenge.show_on_map === true) {
+                    wanted.add(index);
+                }
+            });
+        }
+
+        for (const index of backgroundRoutes.keys()) {
+            if (!wanted.has(index)) removeBackgroundRoute(index);
+        }
+        for (const index of wanted) {
+            if (!backgroundRoutes.has(index)) addBackgroundRoute(index);
+        }
+
+        renderBackgroundLegend();
+    }
+
+    showOtherChallenges.addEventListener("change", syncBackgroundRoutes);
+
+    function selectChallenge(index) {
+        if (!Number.isInteger(index) || !challenges[index]) return;
+        challengeSelect.value = String(index);
+        loadChallenge(index);
     }
 
     function stopProgressSubscription() {
@@ -608,6 +932,7 @@
         }
 
         const currentLoadId = loadId;
+        const index = loadedChallengeIndex;
 
         const progressRef = ref(
             db,
@@ -637,6 +962,7 @@
 
                     firebaseDataReceived = true;
 
+                    progressCache.set(index, km);
                     updateProgress(km);
 
                 } else {
@@ -649,15 +975,9 @@
                     firebaseDataReceived = false;
 
                     // Restore local fallback value
-                    const fallbackKm = Number(
-                        challenge.travelled_km ?? 0
-                    );
-
-                    if (Number.isFinite(fallbackKm) &&
-                        fallbackKm >= 0) {
-
-                        updateProgress(fallbackKm);
-                    }
+                    const fallbackKm = fallbackDistance(challenge);
+                    progressCache.set(index, fallbackKm);
+                    updateProgress(fallbackKm);
                 }
 
                 updateFirebaseStatus();
@@ -735,29 +1055,23 @@
     // Load selected challenge
     async function loadChallenge(index, returnState = null) {
 
-        cancelProfileDrag();
-        stopProgressSubscription();
-        stopPoiSubscription();
-
-        firebaseDataReceived = false;
-        firebaseReadError = false;
-
-        updateFirebaseStatus();
-
-        const currentLoadId = ++loadId;
         const challenge = challenges[index];
+        if (!challenge) return false;
 
-        slider.disabled = true;
-        resetInspection.disabled = true;
-        inspectionStreetView.hidden = true;
-        inspectionAerialView.hidden = true;
-        inspectionReadout.textContent = "–";
+        const currentRequestId = ++challengeRequestId;
+        // A pending download does not tear down the currently working route.
+        if (index === loadedChallengeIndex && !returnState) {
+            challengeLoadStatus.hidden = true;
+            return true;
+        }
+
+        challengeLoadStatus.textContent = "Ladataan " + challenge.name + "…";
+        challengeLoadStatus.hidden = false;
 
         try {
 
-            const newRoute = await loadJson(
-                "./data/" + challenge.route
-            );
+            const { route: newRoute, totalKm: newTotalKm } =
+                await loadRouteData(challenge);
 
             let pointsOfInterest = [];
 
@@ -778,26 +1092,31 @@
                 }
             }
 
-            // Ignore outdated requests
-            if (currentLoadId !== loadId) {
-                return;
+            // Ignore outdated requests (including fast A → B → A switches).
+            if (currentRequestId !== challengeRequestId) {
+                return false;
             }
 
-            if (newRoute.geometry?.type !== "LineString") {
-                throw new Error("Route must be a LineString");
-            }
+            const initialKm =
+                progressCache.get(index) ?? fallbackDistance(challenge);
 
-            const newTotalKm = turf.length(newRoute, options);
+            // Commit the new active route only now that its data is ready.
+            cancelProfileDrag();
+            stopProgressSubscription();
+            stopPoiSubscription();
+            ++loadId;
 
-            if (!Number.isFinite(newTotalKm) || newTotalKm <= 0) {
-                throw new Error("Invalid route length");
-            }
+            // Prevent parallel progress listeners for the new active route.
+            removeBackgroundRoute(index);
+            firebaseDataReceived = false;
+            firebaseReadError = false;
+            updateFirebaseStatus();
 
-            const initialKm = Number(challenge.travelled_km ?? 0);
-
-            if (!Number.isFinite(initialKm) || initialKm < 0) {
-                throw new Error("Invalid travelled distance");
-            }
+            slider.disabled = true;
+            resetInspection.disabled = true;
+            inspectionStreetView.hidden = true;
+            inspectionAerialView.hidden = true;
+            inspectionReadout.textContent = "–";
 
             // Remove previous challenge
             plannedLayer.clearLayers();
@@ -911,11 +1230,19 @@
             subscribeProgress(challenge);
             subscribePoi(challenge, pointsOfInterest);
 
+            // The previously active route can now appear as a background route.
+            syncBackgroundRoutes();
+            challengeLoadStatus.hidden = true;
+
             return true;
 
         } catch (error) {
 
-            if (currentLoadId === loadId) {
+            if (currentRequestId === challengeRequestId) {
+                challengeLoadStatus.hidden = true;
+                if (loadedChallengeIndex >= 0) {
+                    challengeSelect.value = String(loadedChallengeIndex);
+                }
                 console.error(error);
                 alert("Reitin lataaminen epäonnistui: " + error.message);
             }
@@ -1206,6 +1533,7 @@
                 challenge: String(challenge.id ?? challenge.route),
                 inspectionKm,
                 followsProgress: inspectionFollowsProgress,
+                showOtherChallenges: showOtherChallenges.checked,
                 center: [center.lat, center.lng],
                 zoom: map.getZoom(),
                 scrollY: window.scrollY
@@ -1238,7 +1566,7 @@
     // Challenge selection event
     challengeSelect.addEventListener("change", function() {
 
-        loadChallenge(Number(this.value));
+        selectChallenge(Number(this.value));
 
     });
 
@@ -1253,6 +1581,9 @@
             challenges = await loadJson(
                 "./data/challenges.json"
             );
+
+            backgroundRouteControls.hidden =
+                !challenges.some(challenge => challenge.show_on_map === true);
 
             // Populate selection menu
             challenges.forEach((challenge, index) => {
@@ -1276,6 +1607,9 @@
                 const index = restoredIndex >= 0 ? restoredIndex : 0;
                 const restore = restoredIndex >= 0 ? state : null;
 
+                if (restore && typeof restore.showOtherChallenges === "boolean") {
+                    showOtherChallenges.checked = restore.showOtherChallenges;
+                }
                 challengeSelect.value = String(index);
                 const loaded = await loadChallenge(index, restore);
 
