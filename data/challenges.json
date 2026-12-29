@@ -73,5 +73,14 @@
         "show_on_map": true,
         "route_color": "#a5c5e1",
         "progress_color": "#0369a1"
+    },
+    {
+        "id": "route_9",
+        "name": "Haaste 9 Ruska uinti 2",
+        "route": "ruska_uinti_2.geojson",
+        "travelled_km": 0,
+        "show_on_map": true,
+        "route_color": "#a5c5e1",
+        "progress_color": "#0369a1"
     }
 ]
